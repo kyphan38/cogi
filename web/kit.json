@@ -8,6 +8,12 @@
       ]
     },
     "data",
-    "pwa"
+    {
+      "name": "pwa",
+      "files": [
+        "sw.ts",
+        "ServiceWorkerRegistrar.tsx"
+      ]
+    }
   ]
 }
