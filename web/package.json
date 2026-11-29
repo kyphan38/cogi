@@ -18,7 +18,9 @@
     "test:e2e:features": "npx playwright test --reporter=list",
     "test:e2e:ui": "npx playwright test --ui",
     "test:layout": "npx playwright test tests/ui-ux/layout-architecture.spec.ts",
-    "check:exercise-domains": "node scripts/exercise-domains-check.mjs"
+    "check:exercise-domains": "node scripts/exercise-domains-check.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "check": "npm run typecheck && npm run lint && npm run test:unit"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.0",
