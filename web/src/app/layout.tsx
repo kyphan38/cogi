@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { ToastLayout } from "@/components/providers/ToastLayout";
 import ServiceWorkerRegistrar from "@/components/ServiceWorkerRegistrar";
+import { ErrorReporter } from "@/shared/errors/reportErrors";
 import { BG_DARK, BG_LIGHT, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -73,6 +74,7 @@ export default function RootLayout({
       </head>
       {/* suppressHydrationWarning: extensions (e.g. WOT wotdisconnected on body) mutate DOM before hydrate */}
       <body className="flex min-h-full flex-col overscroll-none" suppressHydrationWarning>
+        <ErrorReporter app="cogi" />
         <ServiceWorkerRegistrar />
         <ToastLayout>
           <div className="flex flex-1 flex-col">{children}</div>

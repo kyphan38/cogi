@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { reportError } from "@/shared/errors/reportErrors";
 
 export default function GlobalError({
   error,
@@ -12,6 +13,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     console.error("[cogi] root error:", error.message, error.digest ?? "");
+    reportError("cogi", error);
   }, [error]);
 
   return (
