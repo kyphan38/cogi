@@ -692,6 +692,7 @@ export const HANDBOOK_ENTRIES: HandbookEntry[] = [
       "Read the short situation and the question. Each day tests a different skill, such as evidence, causes or trade-offs.",
       "Type two to four sentences and press \"Get feedback\".",
       "Or tap \"Speak\" and answer out loud in English, up to 90 seconds. Tap \"Stop\" when you finish.",
+      "\"Cancel\" (or Esc) drops the recording. At 90 seconds it stops and waits: \"Send\" or \"Cancel\".",
       "The feedback has three parts: what was strong, what was missing, and a question to ask next time.",
       "A spoken answer also gets \"How you said it\": what was clear, and one thing to try next time.",
       "The app shows the words it heard. The recording is not kept.",

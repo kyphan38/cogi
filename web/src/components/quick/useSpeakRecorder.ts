@@ -40,13 +40,21 @@ function micError(e: unknown): string {
 }
 
 /**
- * Record one spoken answer: tap to start, tap to stop, and it stops by itself at
- * `maxMs`. The audio lives only in memory until it is sent; it is never stored.
+ * Record one spoken answer: tap to start, tap to stop (sends it). At `maxMs` it stops
+ * by itself and keeps the take (`timeUp`) until `send()` or `cancel()`. `cancel()` also
+ * works while recording or while the browser asks for the mic. The audio lives only in
+ * memory until it is sent; it is never stored.
  */
 export function useSpeakRecorder(maxMs: number, onDone: (answer: SpokenAnswer) => void) {
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [timeUp, setTimeUp] = useState(false);
+  const heldRef = useRef<SpokenAnswer | null>(null);
+  // Why the recorder stopped: decides whether the take is sent, kept or dropped.
+  const reasonRef = useRef<"user" | "cap" | "cancel">("user");
+  // Bumped by cancel(): a start() still waiting for the mic gives up.
+  const attemptRef = useRef(0);
   const recRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timersRef = useRef<{ cap?: ReturnType<typeof setTimeout>; tick?: ReturnType<typeof setInterval> }>({});
@@ -80,7 +88,8 @@ export function useSpeakRecorder(maxMs: number, onDone: (answer: SpokenAnswer) =
 
   /** Call straight from the tap: Safari needs getUserMedia inside the user gesture. */
   const start = useCallback(async () => {
-    if (recRef.current) return;
+    if (recRef.current || heldRef.current) return;
+    const attempt = ++attemptRef.current;
     setError(null);
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setError("Recording is not supported in this browser. Type your answer.");
@@ -90,7 +99,11 @@ export function useSpeakRecorder(maxMs: number, onDone: (answer: SpokenAnswer) =
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
-      setError(micError(e));
+      if (attempt === attemptRef.current) setError(micError(e));
+      return;
+    }
+    if (attempt !== attemptRef.current) {
+      stream.getTracks().forEach((t) => t.stop());
       return;
     }
     streamRef.current = stream;
@@ -112,20 +125,29 @@ export function useSpeakRecorder(maxMs: number, onDone: (answer: SpokenAnswer) =
     rec.onstop = () => {
       release();
       setRecording(false);
+      const reason = reasonRef.current;
+      if (reason === "cancel") return;
       if (Date.now() - startedAt < MIN_MS || chunks.length === 0) {
         setError("That was too short. Tap Speak, answer, then tap Stop.");
         return;
       }
       blobToBase64(new Blob(chunks, { type: mimeType }))
-        .then((base64) => onDoneRef.current({ base64, mimeType }))
+        .then((base64) => {
+          if (reason === "cap") {
+            heldRef.current = { base64, mimeType };
+            setTimeUp(true);
+          } else onDoneRef.current({ base64, mimeType });
+        })
         .catch(() => setError("Could not read the recording. Try again."));
     };
     recRef.current = rec;
+    reasonRef.current = "user";
     rec.start();
     setSeconds(0);
     setRecording(true);
     timersRef.current.tick = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 500);
     timersRef.current.cap = setTimeout(() => {
+      reasonRef.current = "cap";
       if (rec.state !== "inactive") rec.stop();
     }, maxMs);
   }, [maxMs, release]);
@@ -135,5 +157,26 @@ export function useSpeakRecorder(maxMs: number, onDone: (answer: SpokenAnswer) =
     if (rec && rec.state !== "inactive") rec.stop();
   }, []);
 
-  return { recording, seconds, error, start, stop };
+  /** Sends the take kept at the time limit. */
+  const send = useCallback(() => {
+    const held = heldRef.current;
+    heldRef.current = null;
+    setTimeUp(false);
+    if (held) onDoneRef.current(held);
+  }, []);
+
+  /** Drops the take: while recording, while asking for the mic, or after the time limit. */
+  const cancel = useCallback(() => {
+    attemptRef.current++;
+    heldRef.current = null;
+    setTimeUp(false);
+    const rec = recRef.current;
+    if (rec && rec.state !== "inactive") {
+      reasonRef.current = "cancel";
+      rec.stop();
+    } else release();
+    setRecording(false);
+  }, [release]);
+
+  return { recording, seconds, error, timeUp, start, stop, send, cancel };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { QuickFeedbackParts } from "@/components/quick/QuickReview";
 import { useQuickQuestion } from "@/components/quick/useQuickQuestion";
@@ -21,7 +21,17 @@ export default function QuickPage() {
   const q = useQuickQuestion();
   const [answer, setAnswer] = useState("");
   const rec = useSpeakRecorder(QUICK_SPEAK_MAX_MS, (spoken) => void q.finish({ spoken }));
-  const busy = q.sending || rec.recording;
+  const busy = q.sending || rec.recording || rec.timeUp;
+
+  // Esc drops the recording, the same as Cancel.
+  useEffect(() => {
+    if (!rec.recording && !rec.timeUp) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") rec.cancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rec]);
 
   return (
     <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-8 px-4 pt-8 pb-24 sm:px-6">
@@ -72,9 +82,24 @@ export default function QuickPage() {
               {q.sending ? "Reading…" : "Get feedback"}
             </Button>
             {rec.recording ? (
-              <button type="button" className="text-body font-medium text-foreground" onClick={rec.stop} data-testid="quick-stop">
-                Stop · <span className="tabular-nums">{clock(rec.seconds)}</span> of {clock(QUICK_SPEAK_MAX_MS / 1000)}
-              </button>
+              <>
+                <button type="button" className="text-body font-medium text-foreground" onClick={rec.stop} data-testid="quick-stop">
+                  Stop · <span className="tabular-nums">{clock(rec.seconds)}</span> of {clock(QUICK_SPEAK_MAX_MS / 1000)}
+                </button>
+                <button type="button" className={WORD} onClick={rec.cancel} data-testid="quick-cancel">
+                  Cancel
+                </button>
+              </>
+            ) : rec.timeUp ? (
+              <>
+                <span className="text-body text-muted-foreground">Time is up</span>
+                <button type="button" className="text-body font-medium text-foreground" onClick={rec.send} data-testid="quick-send">
+                  Send
+                </button>
+                <button type="button" className={WORD} onClick={rec.cancel} data-testid="quick-cancel">
+                  Cancel
+                </button>
+              </>
             ) : (
               <button type="button" className={WORD} onClick={() => void rec.start()} disabled={q.sending} data-testid="quick-speak">
                 Speak
