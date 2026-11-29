@@ -45,3 +45,9 @@ page), update its Handbook entry **in the same change**:
 
 ## UI copy: as little as possible
 - In-app guide pages are the exception to minimal UI copy (the Handbook).
+
+## Map
+- Types & exercise catalog: `web/src/lib/types/exercise.ts`, `web/src/lib/exercise/`.
+- Exercise UI flows: `web/src/components/exercises/<type>/` (analytical, systems, evaluative, judgment, strategy, reframe, calibration, tricky, humor).
+- AI routes & validators: `web/src/app/api/ai/` (`route.ts`, `perspective/route.ts`), `web/src/lib/ai/validators/`.
+- Data & Handbook: `web/src/lib/db/`, `web/src/lib/handbook/content.ts`.

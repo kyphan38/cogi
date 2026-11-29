@@ -193,7 +193,7 @@ export function MapQuiz({
               {place.whySources.map((s, i) => (
                 <span key={s.url}>
                   {i > 0 ? "; " : null}
-                  <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">
+                  <a href={s.url} target="_blank" rel="noreferrer" className="font-medium text-foreground/80 hover:text-foreground">
                     {s.label}
                   </a>
                 </span>
