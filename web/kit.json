@@ -1,5 +1,13 @@
 {
   "modules": [
-    "ai"
+    "ai",
+    {
+      "name": "auth",
+      "files": [
+        "allowed-user.ts"
+      ]
+    },
+    "data",
+    "pwa"
   ]
 }
