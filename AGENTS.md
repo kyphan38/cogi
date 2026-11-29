@@ -44,4 +44,4 @@ page), update its Handbook entry **in the same change**:
   pure function to `lib/` (with a test), or a block of state to its own hook.
 
 ## UI copy: as little as possible
-- Exception: in-app guide pages (the Handbook).
+- In-app guide pages are the exception to minimal UI copy (the Handbook).
