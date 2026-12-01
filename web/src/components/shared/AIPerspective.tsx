@@ -109,7 +109,7 @@ export function AIPerspective({
           <p className="text-muted-foreground text-body font-normal">{suitableFor}</p>
         ) : null}
       </CardHeader>
-      <CardContent className="max-h-[min(70vh,720px)] overflow-y-auto pr-1">
+      <CardContent className="max-h-[min(70vh,720px)] overflow-y-auto overflow-x-hidden overscroll-x-none pr-1">
         {viewModel?.format === "clarity_v2" ? (
           <div className="text-muted-foreground space-y-6 text-body leading-relaxed">
             <ul className={list}>

@@ -163,9 +163,13 @@ export function DomainInput({
     const preferBelow = spaceBelow >= 200 || spaceBelow >= spaceAbove;
     const maxHeight = Math.min(320, Math.max(160, preferBelow ? spaceBelow - gap : spaceAbove - gap));
 
+    const maxW = Math.max(0, window.innerWidth - margin * 2);
+    const width = Math.min(rect.width, maxW);
+    const left = Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin));
+
     setDropdownStyle({
-      left: rect.left,
-      width: rect.width,
+      left,
+      width,
       maxHeight,
       top: preferBelow ? rect.bottom + gap : rect.top - gap - maxHeight,
     });
@@ -317,7 +321,7 @@ export function DomainInput({
         ref={listRef}
         data-testid="domain-suggestions-list"
         role="tree"
-        className="fixed z-[200] overflow-y-auto overscroll-contain rounded-lg bg-popover py-1 text-popover-foreground ring-1 ring-foreground/10"
+        className="fixed z-[200] overflow-y-auto overflow-x-hidden overscroll-x-none overscroll-contain rounded-lg bg-popover py-1 text-popover-foreground ring-1 ring-foreground/10"
         style={{
           top: dropdownStyle.top,
           left: dropdownStyle.left,
@@ -335,7 +339,7 @@ export function DomainInput({
     ) : null;
 
   return (
-    <div ref={rootRef} className={cn("relative flex items-center gap-1.5", className)}>
+    <div ref={rootRef} className={cn("relative flex min-w-0 max-w-full items-center gap-1.5", className)}>
       <Input
         ref={inputRef}
         aria-label="Domain"
