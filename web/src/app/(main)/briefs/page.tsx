@@ -7,12 +7,14 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Section, WORD_LINK } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
-import { BRIEF_AREAS, BRIEFS_PER_MONTH, briefsThisMonth, type Brief, type BriefArea, type BriefContent } from "@/lib/briefs/schema";
+import { BRIEF_AREAS, BRIEFS_KEPT, BRIEFS_PER_MONTH, briefsThisMonth, type Brief, type BriefArea, type BriefContent } from "@/lib/briefs/schema";
+import { useAiJob } from "@/lib/db/ai-jobs";
 import { getBriefs, setBriefs } from "@/lib/db/briefs";
+import { isE2EAuthBypass } from "@/lib/db/e2e-firestore-memory";
 import { formatDay } from "@/lib/history";
 import { localDay } from "@/lib/review/schedule";
 
-type BriefReply = { ok: true; brief: BriefContent; sources: Brief["sources"] } | { ok: false; error: string };
+type BriefReply = { ok: true; brief: BriefContent; sources: Brief["sources"]; savedBrief?: Brief } | { ok: false; error: string };
 
 /** Briefs: a short read on one big story of the last month, made on request. */
 export default function BriefsPage() {
@@ -21,6 +23,7 @@ export default function BriefsPage() {
   const [area, setArea] = useState<BriefArea>("World");
   const [writing, setWriting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const briefJob = useAiJob<{ savedBrief?: Brief }>(!writing ? `brief_${area}` : null);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,13 +42,28 @@ export default function BriefsPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (writing || !briefJob.isDone) return;
+    let cancelled = false;
+    void getBriefs().then((rows) => {
+      if (cancelled) return;
+      setList(rows);
+      if (briefJob.job?.result?.savedBrief?.id) setOpenId(briefJob.job.result.savedBrief.id);
+      void briefJob.clearJob();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [writing, briefJob.isDone]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const today = localDay(new Date());
   const made = briefs ? briefsThisMonth(briefs, today) : 0;
   const left = Math.max(0, BRIEFS_PER_MONTH - made);
   const shown = briefs?.find((b) => b.id === openId) ?? briefs?.[0];
+  const busy = writing || briefJob.isPending;
 
   const write = async () => {
-    if (!briefs || writing || left === 0) return;
+    if (!briefs || busy || left === 0) return;
     setWriting(true);
     setError(null);
     try {
@@ -56,8 +74,24 @@ export default function BriefsPage() {
       });
       const json = await safeAiJson<BriefReply>(res);
       if (!json.ok) throw new Error(json.error);
-      const brief: Brief = { ...json.brief, id: crypto.randomUUID(), area, createdAt: new Date().toISOString(), sources: json.sources };
-      setList(await setBriefs([brief, ...briefs]));
+      const brief: Brief =
+        json.savedBrief ?? {
+          ...json.brief,
+          id: crypto.randomUUID(),
+          area,
+          createdAt: new Date().toISOString(),
+          sources: json.sources,
+        };
+      if (isE2EAuthBypass() || !json.savedBrief) {
+        setList(await setBriefs([brief, ...briefs]));
+      } else {
+        setList((prev) =>
+          [brief, ...(prev ?? []).filter((b) => b.id !== brief.id)]
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .slice(0, BRIEFS_KEPT),
+        );
+      }
+      await briefJob.clearJob();
       setOpenId(brief.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not write a brief.");
@@ -94,16 +128,16 @@ export default function BriefsPage() {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Button type="button" onClick={() => void write()} disabled={!briefs || writing || left === 0} data-testid="brief-new">
-              {writing ? "Searching the news…" : "New brief"}
+            <Button type="button" onClick={() => void write()} disabled={!briefs || busy || left === 0} data-testid="brief-new">
+              {busy ? "Searching the news…" : "New brief"}
             </Button>
             <span className="text-meta text-muted-foreground tabular-nums" data-testid="brief-left">
               {left} of {BRIEFS_PER_MONTH} left this month
             </span>
           </div>
-          {error ? (
+          {error || briefJob.isTimedOut ? (
             <p className="text-meta font-medium text-foreground" role="alert">
-              {error}
+              {error ?? "Previous brief request timed out. Please try again."}
             </p>
           ) : null}
         </div>

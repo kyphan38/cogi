@@ -83,6 +83,11 @@ import type { CoachingStructured } from "@/lib/types/perspective";
 import type { GeoGuessResult } from "@/lib/exercise/geo-guess";
 import { requireAuthenticatedRouteUser } from "@/lib/auth/server-route-auth";
 import { buildLanguageLevelAppendix, resolveLanguageLevel } from "@/lib/adaptive/language-level";
+import { hashJobInput, runTrackedJsonResponse } from "@/lib/ai/ai-jobs-server";
+import {
+  extractPerspectiveExerciseId,
+  persistPerspectiveOnExercise,
+} from "@/lib/ai/perspective-persist";
 
 // Coaching can retry after a timeout, and once more on a bad reply: up to 4 calls of 35 s.
 export const maxDuration = 180;
@@ -201,6 +206,26 @@ export async function POST(req: Request) {
   }
   const b = body as Record<string, unknown>;
   const languageAppendix = buildLanguageLevelAppendix(resolveLanguageLevel(b));
+  const exerciseId = extractPerspectiveExerciseId(b);
+
+  return runTrackedJsonResponse({
+    uid: auth.user.uid,
+    jobKey: exerciseId ? `perspective_${exerciseId}` : null,
+    kind: "perspective",
+    ttlMs: 210_000,
+    inputHash: hashJobInput(b),
+    targetId: exerciseId,
+    run: () => handlePerspective(b, languageAppendix),
+    onSuccess: exerciseId
+      ? (tx, db, json) => persistPerspectiveOnExercise(tx, db, auth.user.uid, exerciseId, b, json)
+      : undefined,
+  });
+}
+
+async function handlePerspective(
+  b: Record<string, unknown>,
+  languageAppendix: string | undefined,
+): Promise<NextResponse> {
   if (b.kind === "strategy") {
     const exercise = b.exercise as StrategyExerciseRow | undefined;
     if (!exercise || exercise.type !== "strategy" || !Array.isArray(exercise.cells) || !exercise.answers) {

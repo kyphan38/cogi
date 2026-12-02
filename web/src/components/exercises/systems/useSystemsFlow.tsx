@@ -38,7 +38,8 @@ import {
 import { takeScenarioHandoff } from "@/lib/topics/scenario-handoff";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
 import { parsePerspectiveFetchJson } from "@/lib/ai/perspective-response";
-import { listRecentDomains, putExercise } from "@/lib/db/exercises";
+import { listRecentDomains, patchExercise, putExercise } from "@/lib/db/exercises";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { rememberExerciseInUrl } from "@/lib/nav/exercise-url";
 import { isSystemsExercise } from "@/lib/types/exercise";
 import { resolveDomainAndScenario } from "@/lib/ai/prompts/scenario-steering";
@@ -121,6 +122,9 @@ export function useSystemsFlow({
     pendingSave,
     advance,
     finish,
+    createJobResult,
+    createJobRunId,
+    clearCreateJob,
   } = flow;
 
   const [userEdges, setUserEdges] = useState<SystemsUserEdge[]>([]);
@@ -166,17 +170,39 @@ export function useSystemsFlow({
     if (d) setDomain(d);
   }, [initialDomain, resumeId]);
 
+  const setupDraft = useLocalDraftSync<{
+    domain: string;
+    setupMode: "generated" | "custom_scenario";
+    entryMode: "suggested" | "manual";
+    customScenarioText: string;
+    systemsTaskType: SystemsTaskType;
+  }>(
+    step === 0 && !resumeId && !initialDomain && !initialSource ? "setup_systems" : null,
+    step === 0 && !resumeId && !initialDomain && !initialSource,
+    { domain, setupMode, entryMode, customScenarioText, systemsTaskType },
+    (s) => {
+      if (s.domain) setDomain(s.domain);
+      if (s.setupMode) setSetupMode(s.setupMode);
+      if (s.entryMode) setEntryMode(s.entryMode);
+      if (s.customScenarioText) setCustomScenarioText(s.customScenarioText);
+      if (s.systemsTaskType) setSystemsTaskType(s.systemsTaskType);
+    },
+  );
+
   const autosave =
     !exercise || step === 0 || step === systemsVariantSteps(exercise).doneStep
       ? null
       : () => {
-          void putExercise({
-            ...exercise,
+          void patchExercise(exercise.id, {
             userEdges,
             nodeImpact,
             impactVia,
             secondNodeImpact,
             userCriticalityRanking,
+            ...(userProposedComponents.length > 0 ? { userProposedComponents } : {}),
+            lookAhead,
+            userPerspectiveBNotes,
+            lifeExample,
             currentStep: step,
           });
         };
@@ -186,8 +212,109 @@ export function useSystemsFlow({
     impactVia,
     secondNodeImpact,
     userCriticalityRanking,
+    userProposedComponents,
+    lookAhead,
+    userPerspectiveBNotes,
+    lifeExample,
     step,
   ]);
+
+  const openCreatedRow = useCallback(
+    async (
+      data:
+        | SystemsExercisePayload
+        | GeopoliticsSystemsExercisePayload
+        | SystemsResilienceExercisePayload,
+      d: string,
+      customScenarioOut?: string,
+    ) => {
+      const resilienceData = isResilienceSystemsPayload(data) ? data : null;
+      const isGeo =
+        !resilienceData &&
+        (isGeopoliticsSystemsPayload(data) ||
+          isGeopoliticsAnalyticalDomain(d));
+      const geoData = isGeopoliticsSystemsPayload(data)
+        ? (data as GeopoliticsSystemsExercisePayload)
+        : null;
+      const id = crypto.randomUUID();
+      const ids = data.nodes.map((n) => n.id);
+      const row: SystemsExerciseRow = {
+        id,
+        type: "systems",
+        domain: d,
+        customScenario: customScenarioOut,
+        title: data.title,
+        scenario: data.scenario,
+        nodes: data.nodes,
+        intendedConnections: data.intendedConnections,
+        shockEvent: data.shockEvent,
+        archetype: data.archetype,
+        componentCandidates: data.componentCandidates,
+        isGeopolitics: isGeo,
+        perspectiveAName: geoData?.perspectiveAName,
+        perspectiveBName: geoData?.perspectiveBName,
+        intendedConnectionsB: geoData?.intendedConnectionsB,
+        shockEventB: geoData?.shockEventB,
+        variantKind: resilienceData ? "resilience" : undefined,
+        criticalityGroundTruth: resilienceData?.criticalityGroundTruth,
+        secondShockEvent: resilienceData?.secondShockEvent,
+        userProposedComponents: null,
+        userEdges: [],
+        nodeImpact: emptyImpact(ids),
+        secondNodeImpact: resilienceData ? emptyImpact(ids) : undefined,
+        userCriticalityRanking: resilienceData ? {} : undefined,
+        level,
+        confidenceBefore: null,
+        aiPerspective: null,
+        trackStepId: trackStepFromUrl(),
+        createdAt: new Date().toISOString(),
+        completedAt: null,
+        currentStep: 1,
+      };
+      await putExercise(row);
+      setupDraft.clear();
+      void clearCreateJob();
+      rememberExerciseInUrl(row);
+      setExercise(row);
+      setUserEdges([]);
+      setNodeImpact(emptyImpact(ids));
+      setImpactVia({});
+      setUserCriticalityRanking({});
+      setSecondNodeImpact(resilienceData ? emptyImpact(ids) : {});
+      setUserProposedComponents([]);
+      setDecomposePhase("input");
+      setPerspectiveText(null);
+      setPerspectiveStructured(null);
+      setTakeaway("");
+      setUsePlan("");
+      setLookAhead(EMPTY_LOOK_AHEAD);
+      setLifeExample("");
+      setUserPerspectiveBNotes("");
+      setStep(1);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [level],
+  );
+
+  const openedCreateRunRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const data = createJobResult?.data as
+      | SystemsExercisePayload
+      | GeopoliticsSystemsExercisePayload
+      | SystemsResilienceExercisePayload
+      | undefined;
+    if (!data || step !== 0 || exercise) return;
+    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
+    openedCreateRunRef.current = createJobRunId;
+    const resolved = resolveDomainAndScenario({
+      mode: setupMode,
+      domain,
+      customScenario: customScenarioText,
+    });
+    const d = resolved.ok ? resolved.effectiveDomain : domain.trim() || "General";
+    void openCreatedRow(data, d, resolved.ok ? resolved.customScenarioOut : undefined);
+  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startGenerate = useCallback(
     async (
@@ -214,6 +341,7 @@ export function useSystemsFlow({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            jobKey: "create_systems",
             domain: d,
             userContext: userContext || undefined,
             exerciseType: "systems",
@@ -237,69 +365,7 @@ export function useSystemsFlow({
           setError(json.error);
           return;
         }
-        const data = json.data;
-        const resilienceData = isResilienceSystemsPayload(data) ? data : null;
-        const isGeo =
-          !resilienceData &&
-          (isGeopoliticsSystemsPayload(data) ||
-            isGeopoliticsAnalyticalDomain(d));
-        const geoData = isGeopoliticsSystemsPayload(data)
-          ? (data as GeopoliticsSystemsExercisePayload)
-          : null;
-        const id = crypto.randomUUID();
-        const ids = data.nodes.map((n) => n.id);
-        const row: SystemsExerciseRow = {
-          id,
-          type: "systems",
-          domain: d,
-          customScenario: customScenarioOut,
-          title: data.title,
-          scenario: data.scenario,
-          nodes: data.nodes,
-          intendedConnections: data.intendedConnections,
-          shockEvent: data.shockEvent,
-          archetype: data.archetype,
-          componentCandidates: data.componentCandidates,
-          isGeopolitics: isGeo,
-          perspectiveAName: geoData?.perspectiveAName,
-          perspectiveBName: geoData?.perspectiveBName,
-          intendedConnectionsB: geoData?.intendedConnectionsB,
-          shockEventB: geoData?.shockEventB,
-          variantKind: resilienceData ? "resilience" : undefined,
-          criticalityGroundTruth: resilienceData?.criticalityGroundTruth,
-          secondShockEvent: resilienceData?.secondShockEvent,
-          userProposedComponents: null,
-          userEdges: [],
-          nodeImpact: emptyImpact(ids),
-          secondNodeImpact: resilienceData ? emptyImpact(ids) : undefined,
-          userCriticalityRanking: resilienceData ? {} : undefined,
-          // Geopolitics has levels too (PLAN-geopolitics.md G1.1); Guided keeps to one perspective.
-          level,
-          confidenceBefore: null,
-          aiPerspective: null,
-          trackStepId: trackStepFromUrl(),
-          createdAt: new Date().toISOString(),
-          completedAt: null,
-          currentStep: 1,
-        };
-        await putExercise(row);
-        rememberExerciseInUrl(row);
-        setExercise(row);
-        setUserEdges([]);
-        setNodeImpact(emptyImpact(ids));
-        setImpactVia({});
-        setUserCriticalityRanking({});
-        setSecondNodeImpact(resilienceData ? emptyImpact(ids) : {});
-        setUserProposedComponents([]);
-        setDecomposePhase("input");
-        setPerspectiveText(null);
-        setPerspectiveStructured(null);
-        setTakeaway("");
-        setUsePlan("");
-        setLookAhead(EMPTY_LOOK_AHEAD);
-        setLifeExample("");
-        setUserPerspectiveBNotes("");
-        setStep(1);
+        await openCreatedRow(json.data, d, customScenarioOut);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Generate failed");
       } finally {
@@ -378,6 +444,7 @@ export function useSystemsFlow({
 
   const fetchSystemsPerspective = async (notes?: string): Promise<boolean> => {
     if (!exercise) return false;
+    pendingSave.flush();
     const userContext = await getUserContext();
     const { isResilience, perspectiveStep } = systemsVariantSteps(exercise);
     const res = await aiFetch("/api/ai/perspective", {
@@ -385,6 +452,8 @@ export function useSystemsFlow({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         kind: "systems",
+        exerciseId: exercise.id,
+        nextStep: perspectiveStep,
         title: exercise.title,
         domain: exercise.domain,
         scenario: exercise.scenario,

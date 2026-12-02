@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InlineSpinner } from "@/components/ui/inline-spinner";
@@ -105,6 +106,23 @@ export function CloseTheStrait({
   const [route, setRoute] = useState<RouteId | null>(null);
   const [note, setNote] = useState<{ state: "idle" | "loading" | "done" | "error"; data?: GeoStraitExplanation; error?: string }>({ state: "idle" });
   const finished = useRef(false);
+  const pickedList = useMemo(() => [...picked], [picked]);
+  const straitDraft = useLocalDraftSync<{
+    step: Step;
+    cpId: ChokepointId | null;
+    picked: string[];
+    route: RouteId | null;
+  }>(
+    "geo_strait",
+    step !== "reveal",
+    { step, cpId, picked: pickedList, route },
+    (s) => {
+      if (s.step && s.step !== "reveal") setStep(s.step);
+      if (s.cpId) setCpId(s.cpId);
+      if (Array.isArray(s.picked)) setPicked(new Set(s.picked));
+      if (s.route !== undefined) setRoute(s.route);
+    },
+  );
 
   const cp: Chokepoint | undefined = cpId ? chokepointById(cpId) : undefined;
   const game = cp?.game;
@@ -130,6 +148,7 @@ export function CloseTheStrait({
   /** Show the answer: score, save once, and ask for the AI note. */
   const reveal = () => {
     if (!cp) return;
+    straitDraft.clear();
     setStep("reveal");
     if (finished.current) return;
     finished.current = true;

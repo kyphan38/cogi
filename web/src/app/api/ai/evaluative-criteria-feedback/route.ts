@@ -5,6 +5,8 @@ import { generatePlainTextRaw } from "@/lib/ai/gemini";
 import { requireAuthenticatedRouteUser } from "@/lib/auth/server-route-auth";
 import { getFirebaseAdminFirestore, getUserDocPath } from "@/lib/firebaseAdminFirestore";
 import { buildLanguageLevelAppendix, resolveLanguageLevel } from "@/lib/adaptive/language-level";
+import { hashJobInput, runTrackedJsonResponse } from "@/lib/ai/ai-jobs-server";
+import { stripUndefinedDeep } from "@/lib/db/strip-undefined-deep";
 
 export const maxDuration = 60;
 
@@ -29,6 +31,7 @@ const proposedCriterionSchema = z.object({
 const bodySchema = z.discriminatedUnion("variant", [
   z.object({
     requestId: z.string().uuid(),
+    exerciseId: z.string().trim().regex(/^[a-zA-Z0-9_-]{1,128}$/).optional(),
     variant: z.literal("matrix"),
     title: z.string().trim().min(1),
     domain: z.string().trim().min(1),
@@ -39,6 +42,7 @@ const bodySchema = z.discriminatedUnion("variant", [
   }),
   z.object({
     requestId: z.string().uuid(),
+    exerciseId: z.string().trim().regex(/^[a-zA-Z0-9_-]{1,128}$/).optional(),
     variant: z.literal("scoring"),
     title: z.string().trim().min(1),
     domain: z.string().trim().min(1),
@@ -75,7 +79,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { requestId, variant, title, domain, scenario, userProposedCriteria } = parsed.data;
+  const { requestId, exerciseId, variant, title, domain, scenario, userProposedCriteria } = parsed.data;
 
   const docPath = getUserDocPath(auth.user.uid, "aiArtifacts", requestId);
   const docRef = getFirebaseAdminFirestore().doc(docPath);
@@ -111,38 +115,63 @@ export async function POST(req: Request) {
   );
   const prompt = [basePrompt, languageAppendix].filter(Boolean).join("\n\n");
 
-  try {
-    const text = (await generatePlainTextRaw(prompt)).trim();
-    const createdAt = new Date().toISOString();
-    await docRef.set({
-      id: requestId,
-      route: "evaluative-criteria-feedback",
-      variant,
-      domain,
-      text,
-      createdAt,
-    });
-    return NextResponse.json({
-      ok: true,
-      text,
-      saved: {
-        saved: true as const,
+  const run = async () => {
+    try {
+      const text = (await generatePlainTextRaw(prompt)).trim();
+      const createdAt = new Date().toISOString();
+      await docRef.set({
         id: requestId,
-        path: docPath,
-        savedAt: createdAt,
-      },
-    });
-  } catch (e) {
-    const isTimeout =
-      e instanceof Error &&
-      (e.name === "AbortError" || e.message.includes("timed out") || e.message.includes("timeout"));
-    if (isTimeout) {
-      return NextResponse.json(
-        { ok: false, error: "Exercise generation timed out. Please try again." },
-        { status: 504 },
-      );
+        route: "evaluative-criteria-feedback",
+        variant,
+        domain,
+        text,
+        createdAt,
+      });
+      return NextResponse.json({
+        ok: true,
+        text,
+        saved: {
+          saved: true as const,
+          id: requestId,
+          path: docPath,
+          savedAt: createdAt,
+        },
+      });
+    } catch (e) {
+      const isTimeout =
+        e instanceof Error &&
+        (e.name === "AbortError" || e.message.includes("timed out") || e.message.includes("timeout"));
+      if (isTimeout) {
+        return NextResponse.json(
+          { ok: false, error: "Exercise generation timed out. Please try again." },
+          { status: 504 },
+        );
+      }
+      const message = e instanceof Error ? e.message : "Unknown error";
+      return NextResponse.json({ ok: false, error: message }, { status: 500 });
     }
-    const message = e instanceof Error ? e.message : "Unknown error";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
-  }
+  };
+
+  return runTrackedJsonResponse({
+    uid: auth.user.uid,
+    jobKey: exerciseId ? `criteria_${exerciseId}` : null,
+    kind: "evaluative-criteria-feedback",
+    ttlMs: 90_000,
+    inputHash: hashJobInput({ exerciseId, userProposedCriteria }),
+    targetId: exerciseId,
+    run,
+    onSuccess: exerciseId
+      ? async (tx, db, json) => {
+          if (typeof json.text !== "string") return;
+          const exRef = db.doc(getUserDocPath(auth.user.uid, "exercises", exerciseId));
+          const snap = await tx.get(exRef);
+          if (!snap.exists) return;
+          const criteriaFeedback = {
+            text: json.text,
+            generatedAt: (json.saved as { savedAt?: string } | undefined)?.savedAt ?? new Date().toISOString(),
+          };
+          tx.set(exRef, stripUndefinedDeep({ criteriaFeedback }) as Record<string, unknown>, { merge: true });
+        }
+      : undefined,
+  });
 }

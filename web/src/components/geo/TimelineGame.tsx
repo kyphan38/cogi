@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfidenceSlider } from "@/components/shared/ConfidenceSlider";
@@ -52,6 +53,25 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
   const [offRamp, setOffRamp] = useState<string | null>(null);
   const [isFinished, setIsFinished] = useState(false);
 
+  const timelineDraft = useLocalDraftSync<{
+    shown: number;
+    answers: TimelineAnswer[];
+    order: string[];
+    orderChecked: boolean;
+    offRamp: string | null;
+  }>(
+    `geo_timeline_${timeline.id}`,
+    !isFinished,
+    { shown, answers, order, orderChecked, offRamp },
+    (s) => {
+      if (typeof s.shown === "number" && s.shown >= 0 && s.shown <= events.length) setShown(s.shown);
+      if (Array.isArray(s.answers)) setAnswers(s.answers);
+      if (Array.isArray(s.order) && s.order.length === quizEvents.length) setOrder(s.order);
+      if (typeof s.orderChecked === "boolean") setOrderChecked(s.orderChecked);
+      if (s.offRamp !== undefined) setOffRamp(s.offRamp);
+    },
+  );
+
   const next = events[shown];
   const pending = next ? decisions.find((d) => d.beforeEventId === next.id && !answers.some((a) => a.decisionId === d.id)) : undefined;
   const lastDecision = decisions.find((d) => d.id === lastDecisionId);
@@ -74,6 +94,7 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
 
   const finish = (picked: string | null) => {
     if (isFinished) return;
+    timelineDraft.clear();
     setIsFinished(true);
     onFinish({
       caseId: timeline.id,

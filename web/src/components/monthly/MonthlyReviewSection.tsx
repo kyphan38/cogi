@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { Section, WORD_LINK } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
+import { useAiJob } from "@/lib/db/ai-jobs";
+import { isE2EAuthBypass } from "@/lib/db/e2e-firestore-memory";
 import { getMonthlyReviews, saveMonthlyReview } from "@/lib/db/monthly-reviews";
 import { monthLabel, monthStats, monthToReview, TREND_WORD, type MonthlyReview, type MonthlyReviewText } from "@/lib/monthly/stats";
 import { localDay } from "@/lib/review/schedule";
@@ -88,13 +90,30 @@ export function MonthlyReviewSection({ completed }: { completed: Exercise[] }) {
     };
   }, []);
 
+  const due = reviews ? monthToReview(completed, reviews, localDay(new Date())) : null;
+  const monthlyJob = useAiJob<{ savedReview?: MonthlyReview }>(due && !writing ? `monthly_${due}` : null);
+
+  useEffect(() => {
+    if (!due || writing || !monthlyJob.isDone) return;
+    let cancelled = false;
+    void getMonthlyReviews().then((r) => {
+      if (cancelled) return;
+      setReviews(r);
+      setOpenMonth(due);
+      void monthlyJob.clearJob();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [due, writing, monthlyJob.isDone]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!reviews) return null;
-  const due = monthToReview(completed, reviews, localDay(new Date()));
   if (!due && reviews.length === 0) return null;
   const shown = reviews.find((r) => r.month === openMonth) ?? reviews[0];
+  const busy = writing || monthlyJob.isPending;
 
   const write = async () => {
-    if (!due || writing) return;
+    if (!due || busy) return;
     setWriting(true);
     setError(null);
     try {
@@ -106,9 +125,22 @@ export function MonthlyReviewSection({ completed }: { completed: Exercise[] }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stats }),
       });
-      const json = await safeAiJson<{ ok: true; text: MonthlyReviewText } | { ok: false; error: string }>(res);
+      const json = await safeAiJson<
+        { ok: true; text: MonthlyReviewText; savedReview?: MonthlyReview } | { ok: false; error: string }
+      >(res);
       if (!json.ok) throw new Error(json.error);
-      setReviews(await saveMonthlyReview({ month: due, createdAt: new Date().toISOString(), stats, text: json.text }));
+      const savedReview: MonthlyReview =
+        json.savedReview ?? { month: due, createdAt: new Date().toISOString(), stats, text: json.text };
+      if (isE2EAuthBypass() || !json.savedReview) {
+        setReviews(await saveMonthlyReview(savedReview));
+      } else {
+        setReviews((prev) =>
+          [savedReview, ...(prev ?? []).filter((r) => r.month !== savedReview.month)].sort((a, b) =>
+            b.month.localeCompare(a.month),
+          ),
+        );
+      }
+      await monthlyJob.clearJob();
       setOpenMonth(due);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not write the review.");
@@ -122,12 +154,12 @@ export function MonthlyReviewSection({ completed }: { completed: Exercise[] }) {
       <div className="space-y-4">
         {due ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Button type="button" onClick={() => void write()} disabled={writing} data-testid="monthly-review-write">
-              {writing ? "Writing…" : `Write review for ${monthLabel(due)}`}
+            <Button type="button" onClick={() => void write()} disabled={busy} data-testid="monthly-review-write">
+              {busy ? "Writing…" : `Write review for ${monthLabel(due)}`}
             </Button>
-            {error ? (
+            {error || monthlyJob.isTimedOut ? (
               <p className="text-meta font-medium text-foreground" role="alert">
-                {error}
+                {error ?? "Previous review request timed out. Please try again."}
               </p>
             ) : null}
           </div>

@@ -17,9 +17,16 @@ const BACKUP_COLLECTIONS = [
 ] as const;
 
 const BATCH_MAX = 400;
+const AI_JOB_PREFIX = "aiJob__";
+
+function isPersistentSettingRow(row: { id?: unknown }): boolean {
+  return typeof row.id !== "string" || !row.id.startsWith(AI_JOB_PREFIX);
+}
 
 async function commitDeletesInChunks(collectionName: CogiCollectionName): Promise<void> {
-  const rows = await listCollectionRows<{ id: string }>(collectionName);
+  const rows = (await listCollectionRows<{ id: string }>(collectionName)).filter(
+    (row) => collectionName !== COGI_COLLECTIONS.settings || isPersistentSettingRow(row),
+  );
   const db = getFirebaseFirestore();
   let batch = writeBatch(db);
   let count = 0;
@@ -48,6 +55,7 @@ async function commitSetsInChunks(
     const rawId = row.id;
     const id = typeof rawId === "string" ? rawId.trim() : "";
     if (!id) continue;
+    if (collectionName === COGI_COLLECTIONS.settings && id.startsWith(AI_JOB_PREFIX)) continue;
     batch.set(userDocRef(collectionName, id), row as never);
     count++;
     if (count >= BATCH_MAX) {
@@ -71,9 +79,10 @@ export type ThinkingBackupPayload = {
 
 /** Full backup from the signed-in user's Firestore subcollections. */
 export async function buildBackupPayload(): Promise<ThinkingBackupPayload> {
-  const [exercises, settings, practicedTopics] = await Promise.all(
+  const [exercises, rawSettings, practicedTopics] = await Promise.all(
     BACKUP_COLLECTIONS.map((name) => listCollectionRows(name)),
   );
+  const settings = rawSettings.filter((row) => isPersistentSettingRow(row as { id?: unknown }));
   return {
     exportVersion: EXPORT_VERSION,
     exportedAt: new Date().toISOString(),

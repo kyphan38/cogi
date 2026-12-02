@@ -7,7 +7,8 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
 import { parsePerspectiveFetchJson } from "@/lib/ai/perspective-response";
-import { listCompletedExercises, putExercise } from "@/lib/db/exercises";
+import { listCompletedExercises, patchExerciseUserFields, putExercise } from "@/lib/db/exercises";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { rememberExerciseInUrl } from "@/lib/nav/exercise-url";
 import { getUserContext } from "@/lib/db/settings";
 import {
@@ -103,10 +104,19 @@ export function useCalibrationFlow({
     setExercise((prev) => (prev ? { ...prev, ...patch } : prev));
   };
 
+  const setupDraft = useLocalDraftSync<{ topic: CalibrationTopic }>(
+    step === 0 && !resumeId ? "setup_calibration" : null,
+    step === 0 && !resumeId,
+    { topic },
+    (s) => {
+      if (s.topic) setTopic(s.topic);
+    },
+  );
+
   const autosaveRow = step === 1 ? exercise : null;
   useDebouncedSave(
     pendingSave,
-    autosaveRow ? () => void putExercise(autosaveRow) : null,
+    autosaveRow ? () => void patchExerciseUserFields(autosaveRow) : null,
     1000,
     [exercise, step],
   );
@@ -152,6 +162,7 @@ export function useCalibrationFlow({
         currentStep: 1,
       };
       await putExercise(row);
+      setupDraft.clear();
       rememberExerciseInUrl(row);
       setExercise(row);
       setDrafts({});
@@ -217,7 +228,7 @@ export function useCalibrationFlow({
       return;
     }
     setLoading(true);
-    pendingSave.clear();
+    pendingSave.flush();
     try {
       const row: CalibrationExerciseRow = {
         ...exercise,
@@ -229,6 +240,8 @@ export function useCalibrationFlow({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind: "calibration",
+          exerciseId: row.id,
+          nextStep: FEEDBACK_STEP,
           exercise: row,
           userContext: userContext || undefined,
         }),

@@ -10,7 +10,8 @@ import type {
 import type { AnalyticalExercise } from "@/lib/ai/validators/common";
 import { getLanguageLevelForRequest } from "@/lib/db/settings";
 import { getGenerationContext, trackStepFromUrl } from "@/lib/db/generation-context";
-import { putExercise } from "@/lib/db/exercises";
+import { patchExercise, putExercise } from "@/lib/db/exercises";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { rememberExerciseInUrl } from "@/lib/nav/exercise-url";
 import { getUserContext } from "@/lib/db/settings";
 import {
@@ -112,6 +113,9 @@ export function useAnalyticalFlow({
     pendingSave,
     advance,
     finish,
+    createJobResult,
+    createJobRunId,
+    clearCreateJob,
   } = flow;
   const [domain, setDomain] = useState(initialDomain?.trim() ?? "");
   const [domainSuggestions, setDomainSuggestions] = useState<string[]>([]);
@@ -140,6 +144,25 @@ export function useAnalyticalFlow({
     [realText],
   );
 
+  const setupDraft = useLocalDraftSync<{
+    domain: string;
+    mode: "generated" | "real_data" | "custom_scenario";
+    entryMode: "suggested" | "manual";
+    customScenarioText: string;
+    realText: string;
+  }>(
+    step === 0 && !resumeId && !initialDomain && !initialSource ? "setup_analytical" : null,
+    step === 0 && !resumeId && !initialDomain && !initialSource,
+    { domain, mode, entryMode, customScenarioText, realText },
+    (s) => {
+      if (s.domain) setDomain(s.domain);
+      if (s.mode) setMode(s.mode);
+      if (s.entryMode) setEntryMode(s.entryMode);
+      if (s.customScenarioText) setCustomScenarioText(s.customScenarioText);
+      if (s.realText) setRealText(s.realText);
+    },
+  );
+
   useEffect(() => {
     void listRecentDomains(20).then(setDomainSuggestions);
   }, []);
@@ -158,15 +181,105 @@ export function useAnalyticalFlow({
     pendingSave,
     exercise && step !== 0 && step !== 7
       ? () =>
-          void putExercise({
-            ...exercise,
+          void patchExercise(exercise.id, {
             userHighlights: highlights,
+            userPerspectiveGuess,
+            userMissingActorsGuess: [missingActorGuess1, missingActorGuess2].filter(Boolean),
             currentStep: step,
           })
       : null,
     2000,
-    [highlights, step],
+    [highlights, userPerspectiveGuess, missingActorGuess1, missingActorGuess2, step],
   );
+
+  const openCreatedRow = useCallback(
+    async (
+      data: AnalyticalExercise,
+      opts: {
+        effectiveDomain: string;
+        effectiveMode: "generated" | "real_data" | "custom_scenario";
+        customScenarioBody?: string;
+        sanitizedUserText?: string;
+        isGeopolitics: boolean;
+        exerciseLevel: PracticeLevel;
+      },
+    ) => {
+      const id = crypto.randomUUID();
+      const row: AnalyticalExerciseRow = {
+        id,
+        type: "analytical",
+        domain: opts.effectiveDomain,
+        customScenario: opts.customScenarioBody,
+        source: opts.effectiveMode === "real_data" ? "real_data" : "ai",
+        title: data.title,
+        passage: data.passage,
+        originalUserText:
+          opts.effectiveMode === "real_data" ? (opts.sanitizedUserText ?? null) : null,
+        isSoundReasoning: data.isSoundReasoning === true,
+        isGeopolitics: opts.isGeopolitics,
+        hiddenPerspective: data.hiddenPerspective,
+        missingActors: data.missingActors,
+        concepts: data.concepts,
+        conceptChecks: data.conceptChecks,
+        conceptAnswers: [],
+        learnDone: !data.concepts?.length,
+        perspectiveOptions: data.perspectiveOptions,
+        perspectiveChoice: null,
+        actorCandidates: data.actorCandidates,
+        actorChoices: [],
+        lensQuestions: data.lensQuestions,
+        lensAnswers: {},
+        lensText: {},
+        embeddedIssues: data.embeddedIssues,
+        validPoints: data.validPoints,
+        userHighlights: [],
+        level: opts.exerciseLevel,
+        mainClaimQuiz: data.mainClaimQuiz,
+        mainClaimAnswer: null,
+        guidedIndex: 0,
+        confidenceBefore: null,
+        aiPerspective: null,
+        trackStepId: trackStepFromUrl(),
+        createdAt: new Date().toISOString(),
+        completedAt: null,
+        currentStep: 1,
+      };
+      await putExercise(row);
+      setupDraft.clear();
+      void clearCreateJob();
+      rememberExerciseInUrl(row);
+      setExercise(row);
+      setHighlights([]);
+      setPerspectiveText(null);
+      setPerspectiveStructured(null);
+      setTakeaway("");
+      setUsePlan("");
+      setUserPerspectiveGuess("");
+      setMissingActorGuess1("");
+      setMissingActorGuess2("");
+      setStep(1);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const openedCreateRunRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const data = createJobResult?.data as AnalyticalExercise | undefined;
+    if (!data || step !== 0 || exercise) return;
+    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
+    openedCreateRunRef.current = createJobRunId;
+    const effectiveDomain = domain.trim() || "General";
+    void openCreatedRow(data, {
+      effectiveDomain,
+      effectiveMode: mode,
+      customScenarioBody: mode === "custom_scenario" ? customScenarioText.trim() || undefined : undefined,
+      sanitizedUserText: mode === "real_data" ? sanitizeRealDataText(realText).text : undefined,
+      isGeopolitics: isGeopoliticsAnalyticalDomain(effectiveDomain),
+      exerciseLevel: level,
+    });
+  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startGenerate = useCallback(
     async (
@@ -239,6 +352,7 @@ export function useAnalyticalFlow({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            jobKey: "create_analytical",
             domain: effectiveDomain,
             userContext: userContext || undefined,
             exerciseType: "analytical",
@@ -257,59 +371,14 @@ export function useAnalyticalFlow({
           setError(json.error);
           return;
         }
-        const data = json.data;
-        const id = crypto.randomUUID();
-        const row: AnalyticalExerciseRow = {
-          id,
-          type: "analytical",
-          domain: effectiveDomain,
-          customScenario: customScenarioBody,
-          source: effectiveMode === "real_data" ? "real_data" : "ai",
-          title: data.title,
-          passage: data.passage,
-          originalUserText:
-            effectiveMode === "real_data" ? (sanitizedUserText ?? null) : null,
-          isSoundReasoning: data.isSoundReasoning === true,
+        await openCreatedRow(json.data, {
+          effectiveDomain,
+          effectiveMode,
+          customScenarioBody,
+          sanitizedUserText,
           isGeopolitics,
-          hiddenPerspective: data.hiddenPerspective,
-          missingActors: data.missingActors,
-          concepts: data.concepts,
-          conceptChecks: data.conceptChecks,
-          conceptAnswers: [],
-          learnDone: !data.concepts?.length,
-          perspectiveOptions: data.perspectiveOptions,
-          perspectiveChoice: null,
-          actorCandidates: data.actorCandidates,
-          actorChoices: [],
-          lensQuestions: data.lensQuestions,
-          lensAnswers: {},
-          lensText: {},
-          embeddedIssues: data.embeddedIssues,
-          validPoints: data.validPoints,
-          userHighlights: [],
-          level: exerciseLevel,
-          mainClaimQuiz: data.mainClaimQuiz,
-          mainClaimAnswer: null,
-          guidedIndex: 0,
-          confidenceBefore: null,
-          aiPerspective: null,
-          trackStepId: trackStepFromUrl(),
-          createdAt: new Date().toISOString(),
-          completedAt: null,
-          currentStep: 1,
-        };
-        await putExercise(row);
-        rememberExerciseInUrl(row);
-        setExercise(row);
-        setHighlights([]);
-        setPerspectiveText(null);
-        setPerspectiveStructured(null);
-        setTakeaway("");
-        setUsePlan("");
-        setUserPerspectiveGuess("");
-        setMissingActorGuess1("");
-        setMissingActorGuess2("");
-        setStep(1);
+          exerciseLevel,
+        });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Generate failed");
       } finally {
@@ -393,12 +462,15 @@ export function useAnalyticalFlow({
     // highlight step confirms it before getting here.
     setError(null);
     setLoading(true);
+    pendingSave.flush();
     try {
       const userContext = await getUserContext();
       const res = await aiFetch("/api/ai/perspective", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          exerciseId: ex.id,
+          nextStep: 4,
           title: ex.title,
           passage: ex.passage,
           embeddedIssues: ex.embeddedIssues,

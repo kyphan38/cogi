@@ -23,6 +23,8 @@ import { makeQuizRow, makeStraitRow, makeTimelineRow, placesAskedOn, quizAttempt
 import type { StraitResult } from "@/lib/geo/strait";
 import type { Exercise, GeoLabExerciseRow } from "@/lib/types/exercise";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { clearLocalDraft, readLocalDraft, writeLocalDraft } from "@/lib/storage/draft-storage";
+import { cogiDraftKey } from "@/lib/storage/use-local-draft";
 
 type View =
   | { kind: "home" }
@@ -32,6 +34,40 @@ type View =
   | { kind: "cards" }
   | { kind: "timelines" }
   | { kind: "timeline"; caseId: string; startedAt: string };
+
+type StoredView =
+  | { kind: "quiz"; places: Place[]; startedAt: string; clueIds: string[]; fromExercises: string[] }
+  | { kind: "strait"; startedAt: string }
+  | { kind: "cards" }
+  | { kind: "timelines" }
+  | { kind: "timeline"; caseId: string; startedAt: string };
+
+function serializeView(v: View): StoredView | null {
+  if (v.kind === "home" || v.kind === "results") return null;
+  if (v.kind === "quiz") {
+    return {
+      kind: "quiz",
+      places: v.places,
+      startedAt: v.startedAt,
+      clueIds: [...v.clueIds],
+      fromExercises: [...v.fromExercises],
+    };
+  }
+  return v;
+}
+
+function deserializeView(s: StoredView): View {
+  if (s.kind === "quiz") {
+    return {
+      kind: "quiz",
+      places: s.places,
+      startedAt: s.startedAt,
+      clueIds: new Set(s.clueIds),
+      fromExercises: new Set(s.fromExercises),
+    };
+  }
+  return s;
+}
 
 /**
  * Geo Lab (PLAN-geopolitics.md G2): a daily map quiz with spaced review, and "Close
@@ -46,7 +82,22 @@ export default function GeoLabPage() {
   /** Places named in the user's recent exercises (not Geo Lab rows). */
   const [mentioned, setMentioned] = useState<Set<string>>(new Set());
   const [view, setView] = useState<View>({ kind: "home" });
+  const viewRestored = useRef(false);
   const straitRow = useRef<GeoLabExerciseRow | null>(null);
+
+  useEffect(() => {
+    if (viewRestored.current) return;
+    viewRestored.current = true;
+    const saved = readLocalDraft<StoredView>(cogiDraftKey("geo_view"));
+    if (saved?.data) setView(deserializeView(saved.data));
+  }, []);
+
+  useEffect(() => {
+    if (!viewRestored.current) return;
+    const serialized = serializeView(view);
+    if (serialized) writeLocalDraft(cogiDraftKey("geo_view"), serialized);
+    else clearLocalDraft(cogiDraftKey("geo_view"));
+  }, [view]);
 
   useEffect(() => {
     let cancelled = false;

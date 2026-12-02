@@ -72,6 +72,7 @@ import {
   isLanguageLevel,
 } from "@/lib/adaptive/language-level";
 import { requireAuthenticatedRouteUser } from "@/lib/auth/server-route-auth";
+import { hashJobInput, runTrackedJsonResponse } from "@/lib/ai/ai-jobs-server";
 import { isPracticeLevel } from "@/lib/exercise/levels";
 import { ANALYTICAL_LEVELS, GEO_ANALYTICAL_LEVELS } from "@/lib/exercise/analytical-levels";
 import { EVALUATIVE_LEVELS } from "@/lib/exercise/evaluative-levels";
@@ -165,6 +166,23 @@ export async function POST(req: Request) {
       { status: 400 },
     );
   }
+
+  const b = body as Record<string, unknown>;
+  const rawType = typeof b.exerciseType === "string" ? b.exerciseType : "analytical";
+  const jobKey = typeof b.jobKey === "string" && b.jobKey.trim() ? b.jobKey.trim() : null;
+
+  return runTrackedJsonResponse({
+    uid: auth.user.uid,
+    jobKey,
+    kind: `create_${rawType}`,
+    ttlMs: 90_000,
+    inputHash: hashJobInput(b),
+    allowCachedDone: false,
+    run: () => handleCreateExercise(b),
+  });
+}
+
+async function handleCreateExercise(body: Record<string, unknown>): Promise<NextResponse> {
 
   const rawDomain = (body as { domain?: unknown }).domain;
   const domainTrimmed = typeof rawDomain === "string" ? rawDomain.trim() : "";

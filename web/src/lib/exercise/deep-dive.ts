@@ -19,6 +19,7 @@ export async function requestAnalyticalDeepDive(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      exerciseId: ex.id,
       ref,
       title: ex.title,
       domain: ex.domain,

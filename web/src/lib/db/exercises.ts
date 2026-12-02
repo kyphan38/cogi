@@ -1,4 +1,4 @@
-import { Unsubscribe, deleteDoc, getDoc, setDoc } from "firebase/firestore";
+import { Unsubscribe, deleteDoc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import {
   COGI_COLLECTIONS,
   listCollectionRows,
@@ -19,6 +19,44 @@ export async function putExercise(ex: Exercise): Promise<void> {
     return;
   }
   await setDoc(userDocRef<Exercise>(COGI_COLLECTIONS.exercises, ex.id), data);
+}
+
+/**
+ * C2 single-writer autosave: updates ONLY the provided user-owned fields so concurrent
+ * server-side AI writes (`aiPerspective`, `deepDives`, `criteriaFeedback`) are never wiped.
+ */
+export async function patchExercise(id: string, patch: Record<string, unknown>): Promise<void> {
+  const clean = stripUndefinedDeep(patch) as Record<string, unknown>;
+  if (Object.keys(clean).length === 0) return;
+  if (isE2EAuthBypass()) {
+    const row = await e2eGetDoc<Record<string, unknown>>(COGI_COLLECTIONS.exercises, id);
+    if (!row) return;
+    await e2eSetDoc(COGI_COLLECTIONS.exercises, id, { ...row, ...clean });
+    return;
+  }
+  await updateDoc(userDocRef<Exercise>(COGI_COLLECTIONS.exercises, id), clean).catch((err) => {
+    const code = (err as { code?: string })?.code;
+    if (code === "not-found") return;
+    throw err;
+  });
+}
+
+/** Strips server-owned AI fields so client autosave never overwrites server AI results (C2). */
+export async function patchExerciseUserFields(ex: Exercise): Promise<void> {
+  const { id } = ex;
+  if (typeof id !== "string" || !id) return;
+  const userFields = { ...(ex as unknown as Record<string, unknown>) };
+  delete userFields.id;
+  delete userFields.aiPerspective;
+  delete userFields.aiPerspectiveStructured;
+  delete userFields.result;
+  delete userFields.deepDives;
+  delete userFields.criteriaFeedback;
+  // The feedback step autosaves these on its own; a stale copy here would overwrite them.
+  delete userFields.confidenceBefore;
+  delete userFields.takeaway;
+  delete userFields.usePlan;
+  await patchExercise(id, userFields);
 }
 
 /**

@@ -31,15 +31,26 @@ import { getFirebaseAuth } from "@/lib/auth/firebase-client";
 import { awaitRouterReplace } from "@/lib/nav/await-router-replace";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Section } from "@/components/shared/Section";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 
 const THEMES: readonly Theme[] = ["system", "light", "dark"];
 
 export default function SettingsPage() {
   const [ctx, setCtx] = useState("");
+  const [serverCtx, setServerCtx] = useState("");
+  const [ctxLoaded, setCtxLoaded] = useState(false);
   const [languageLevelIndex, setLanguageLevelIndex] = useState(
     LANGUAGE_LEVELS.indexOf(DEFAULT_LANGUAGE_LEVEL),
   );
   const [saved, setSaved] = useState(false);
+  const ctxDraft = useLocalDraftSync<string>(
+    "settings_ctx",
+    ctxLoaded && ctx !== serverCtx,
+    ctx,
+  );
+  useEffect(() => {
+    if (ctxLoaded && ctx === serverCtx) ctxDraft.clear();
+  }, [ctxLoaded, ctx, serverCtx]); // eslint-disable-line react-hooks/exhaustive-deps
   const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const [backupErr, setBackupErr] = useState<string | null>(null);
   const theme = useSyncExternalStore(
@@ -62,7 +73,12 @@ export default function SettingsPage() {
   useEffect(() => {
     void (async () => {
       const [text, s] = await Promise.all([getUserContext(), getAppSettings()]);
-      setCtx(text);
+      setServerCtx(text);
+      const { readLocalDraft } = await import("@/lib/storage/draft-storage");
+      const { cogiDraftKey } = await import("@/lib/storage/use-local-draft");
+      const draft = readLocalDraft<string>(cogiDraftKey("settings_ctx"));
+      setCtx(draft ? draft.data : text);
+      setCtxLoaded(true);
       const levelIdx = LANGUAGE_LEVELS.indexOf(
         s.languageLevel ?? DEFAULT_LANGUAGE_LEVEL,
       );
@@ -76,6 +92,8 @@ export default function SettingsPage() {
 
   const save = async () => {
     await setUserContext(ctx);
+    setServerCtx(ctx);
+    ctxDraft.clear();
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };

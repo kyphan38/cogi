@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
 import { parsePerspectiveFetchJson } from "@/lib/ai/perspective-response";
-import { putExercise } from "@/lib/db/exercises";
+import { patchExerciseUserFields, putExercise } from "@/lib/db/exercises";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { rememberExerciseInUrl } from "@/lib/nav/exercise-url";
 import {
   getLanguageLevelForRequest,
@@ -97,6 +98,9 @@ export function useReframeFlow({
     levelSuggestion,
     setLevelSuggestion,
     pendingSave,
+    createJobResult,
+    createJobRunId,
+    clearCreateJob,
   } = flow;
   const [area, setArea] = useState(initialDomain?.trim() || "Work");
   const [context, setContext] = useState<JudgmentContext>("vietnam");
@@ -108,6 +112,23 @@ export function useReframeFlow({
   const [thoughtIndex, setThoughtIndex] = useState(0);
   const [selectedThought, setSelectedThought] = useState<string | null>(null);
   const [showTerms, setShowTerms] = useState(false);
+
+  const setupDraft = useLocalDraftSync<{
+    area: string;
+    context: JudgmentContext;
+    source: "generated" | "custom_scenario";
+    ownSituation: string;
+  }>(
+    step === 0 && !resumeId ? "setup_reframe" : null,
+    step === 0 && !resumeId,
+    { area, context, source, ownSituation },
+    (s) => {
+      if (s.area) setArea(s.area);
+      if (s.context) setContext(s.context);
+      if (s.source) setSource(s.source);
+      if (s.ownSituation) setOwnSituation(s.ownSituation);
+    },
+  );
 
   const handedScenario = useRef<string | null | undefined>(undefined);
   const setupLevel = REFRAME_LEVELS[level];
@@ -141,10 +162,61 @@ export function useReframeFlow({
   const autosaveRow = step === 1 ? exercise : null;
   useDebouncedSave(
     pendingSave,
-    autosaveRow ? () => void putExercise(autosaveRow) : null,
+    autosaveRow ? () => void patchExerciseUserFields(autosaveRow) : null,
     1000,
     [exercise, step],
   );
+
+  const openCreatedRow = async (data: ReframeExercisePayload) => {
+    const row: ReframeExerciseRow = {
+      id: crypto.randomUUID(),
+      type: "reframe",
+      domain: area.trim() || "Work",
+      context,
+      customScenario:
+        source === "custom_scenario" ? ownSituation.trim() : undefined,
+      title: data.title,
+      scenario: data.scenario,
+      concepts: data.concepts,
+      conceptChecks: data.conceptChecks,
+      thoughts: data.thoughts,
+      rewrite: data.rewrite,
+      level,
+      part: "learn",
+      conceptAnswers: [],
+      intensityBefore: 50,
+      intensityAfter: 50,
+      answers: {},
+      rewriteChoice: null,
+      confidenceBefore: null,
+      aiPerspective: null,
+      trackStepId: trackStepFromUrl(),
+      createdAt: new Date().toISOString(),
+      completedAt: null,
+      currentStep: 1,
+    };
+    await putExercise(row);
+    setupDraft.clear();
+    void clearCreateJob();
+    rememberExerciseInUrl(row);
+    setExercise(row);
+    setThoughtIndex(0);
+    setSelectedThought(null);
+    setPerspectiveStructured(null);
+    setTakeaway("");
+    setUsePlan("");
+    setStep(1);
+  };
+
+  const openedCreateRunRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const data = createJobResult?.data as ReframeExercisePayload | undefined;
+    if (!data || step !== 0 || exercise) return;
+    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
+    openedCreateRunRef.current = createJobRunId;
+    void openCreatedRow(data);
+  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseLevel = (next: PracticeLevel) => {
     flow.chooseLevel(next);
@@ -174,6 +246,7 @@ export function useReframeFlow({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          jobKey: "create_reframe",
           exerciseType: "reframe",
           domain: area.trim(),
           context,
@@ -194,43 +267,7 @@ export function useReframeFlow({
         else setError(json.error);
         return;
       }
-      const data = json.data;
-      const row: ReframeExerciseRow = {
-        id: crypto.randomUUID(),
-        type: "reframe",
-        domain: area.trim(),
-        context,
-        customScenario:
-          source === "custom_scenario" ? ownSituation.trim() : undefined,
-        title: data.title,
-        scenario: data.scenario,
-        concepts: data.concepts,
-        conceptChecks: data.conceptChecks,
-        thoughts: data.thoughts,
-        rewrite: data.rewrite,
-        level,
-        part: "learn",
-        conceptAnswers: [],
-        intensityBefore: 50,
-        intensityAfter: 50,
-        answers: {},
-        rewriteChoice: null,
-        confidenceBefore: null,
-        aiPerspective: null,
-        trackStepId: trackStepFromUrl(),
-        createdAt: new Date().toISOString(),
-        completedAt: null,
-        currentStep: 1,
-      };
-      await putExercise(row);
-      rememberExerciseInUrl(row);
-      setExercise(row);
-      setThoughtIndex(0);
-      setSelectedThought(null);
-      setPerspectiveStructured(null);
-      setTakeaway("");
-      setUsePlan("");
-      setStep(1);
+      await openCreatedRow(json.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Generate failed");
     } finally {
@@ -264,7 +301,7 @@ export function useReframeFlow({
       return;
     }
     setLoading(true);
-    pendingSave.clear();
+    pendingSave.flush();
     try {
       const row: ReframeExerciseRow = {
         ...exercise,
@@ -277,6 +314,8 @@ export function useReframeFlow({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind: "reframe",
+          exerciseId: row.id,
+          nextStep: FEEDBACK_STEP,
           exercise: row,
           userContext: userContext || undefined,
         }),

@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { QUICK_ANSWER_MAX, QUICK_SPEAK_MAX_MS } from "@/lib/quick/schema";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 
 const WORD = WORD_LINK.replace("text-meta", "text-body");
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -20,6 +21,14 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 export default function QuickPage() {
   const q = useQuickQuestion();
   const [answer, setAnswer] = useState("");
+  const answerDraft = useLocalDraftSync<string>(
+    q.day && !q.done ? `quick_answer_${q.day}` : null,
+    Boolean(q.day && !q.done),
+    answer,
+    (saved) => {
+      if (saved) setAnswer((prev) => prev || saved);
+    },
+  );
   const rec = useSpeakRecorder(QUICK_SPEAK_MAX_MS, (spoken) => void q.finish({ spoken }));
   const busy = q.sending || rec.recording || rec.timeUp;
 
@@ -110,6 +119,7 @@ export default function QuickPage() {
               className={WORD}
               disabled={busy}
               onClick={() => {
+                answerDraft.clear();
                 setAnswer("");
                 q.another();
               }}
@@ -138,6 +148,7 @@ export default function QuickPage() {
               type="button"
               className={WORD}
               onClick={() => {
+                answerDraft.clear();
                 setAnswer("");
                 q.another();
               }}

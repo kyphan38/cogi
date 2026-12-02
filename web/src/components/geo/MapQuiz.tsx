@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GeoMap, LineKey, type MapLine, type MapMarker } from "@/components/geo/GeoMap";
@@ -63,6 +64,20 @@ export function MapQuiz({
   /** Where the user tapped, before they press Check. Tapping again moves it. */
   const [pending, setPending] = useState<LonLat | null>(null);
   const finished = useRef(false);
+  const quizKey = places.length > 0 ? `geo_quiz_${places.map((p) => p.id).join("_").slice(0, 60)}` : null;
+  const quizDraft = useLocalDraftSync<{ index: number; answers: GeoQuizAnswer[] }>(
+    quizKey,
+    !finished.current && places.length > 0,
+    { index, answers },
+    (s) => {
+      if (Array.isArray(s.answers) && s.answers.length <= places.length) {
+        setAnswers(s.answers);
+        if (typeof s.index === "number" && s.index >= 0 && s.index < places.length) {
+          setIndex(s.index);
+        }
+      }
+    },
+  );
   const place = places[index];
   const answer = answers[index];
   const byClue = !!place && !!clueIds?.has(place.id);
@@ -82,6 +97,7 @@ export function MapQuiz({
     }
     if (!finished.current) {
       finished.current = true;
+      quizDraft.clear();
       onFinish(answers);
     }
   };

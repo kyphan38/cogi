@@ -25,18 +25,19 @@ import {
 import { EVALUATIVE_UNCERTAINTY_PROBABILITY_EPSILON } from "@/lib/analytics/calibration-evaluative";
 import { getLanguageLevelForRequest } from "@/lib/db/settings";
 import { getGenerationContext, trackStepFromUrl } from "@/lib/db/generation-context";
-import { putExercise } from "@/lib/db/exercises";
+import { useAiJob } from "@/lib/db/ai-jobs";
+import { listRecentDomains, patchExercise, putExercise } from "@/lib/db/exercises";
 import { rememberExerciseInUrl } from "@/lib/nav/exercise-url";
 import { getUserContext } from "@/lib/db/settings";
 import {
   useDebouncedSave,
   useExerciseFlow,
 } from "@/components/exercises/flow/useExerciseFlow";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { takeScenarioHandoff } from "@/lib/topics/scenario-handoff";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
 import { parsePerspectiveFetchJson } from "@/lib/ai/perspective-response";
 import type { EvaluativeScoringCriterionBreakdown } from "@/lib/types/perspective";
-import { listRecentDomains } from "@/lib/db/exercises";
 import { isEvaluativeExercise } from "@/lib/types/exercise";
 import { resolveDomainAndScenario } from "@/lib/ai/prompts/scenario-steering";
 import {
@@ -128,6 +129,10 @@ export function useEvaluativeFlow({
     pendingSave,
     advance,
     finish,
+    createJobResult,
+    createJobRunId,
+    clearCreateJob,
+    clearPerspectiveJob,
   } = flow;
 
   const chooseLevel = (next: PracticeLevel) => {
@@ -186,47 +191,90 @@ export function useEvaluativeFlow({
     if (d) setDomain(d);
   }, [initialDomain, resumeId]);
 
+  const setupDraft = useLocalDraftSync<{
+    domain: string;
+    setupMode: "generated" | "custom_scenario";
+    entryMode: "suggested" | "manual";
+    customScenarioText: string;
+    evaluativeTaskType: EvaluativeTaskType;
+  }>(
+    step === 0 && !resumeId && !initialDomain && !initialSource ? "setup_evaluative" : null,
+    step === 0 && !resumeId && !initialDomain && !initialSource,
+    { domain, setupMode, entryMode, customScenarioText, evaluativeTaskType },
+    (s) => {
+      if (s.domain) setDomain(s.domain);
+      if (s.setupMode) setSetupMode(s.setupMode);
+      if (s.entryMode) setEntryMode(s.entryMode);
+      if (s.customScenarioText) setCustomScenarioText(s.customScenarioText);
+      if (s.evaluativeTaskType) setEvaluativeTaskType(s.evaluativeTaskType);
+    },
+  );
+
+  const criteriaJob = useAiJob<{ text?: string; saved?: { savedAt?: string } }>(
+    exercise && step > 0 && exercise.variant !== "uncertainty" && !criteriaFeedback
+      ? `criteria_${exercise.id}`
+      : null,
+  );
+
+  useEffect(() => {
+    if (!criteriaJob.isDone || criteriaFeedback || !exercise || exercise.variant === "uncertainty") return;
+    const text = criteriaJob.job?.result?.text;
+    if (!text) return;
+    const fb: EvaluativeCriteriaFeedback = {
+      text,
+      generatedAt: criteriaJob.job?.result?.saved?.savedAt ?? new Date().toISOString(),
+    };
+    setCriteriaPhase("compare");
+    setCriteriaFeedback(fb);
+    setExercise((prev) => (prev ? { ...prev, criteriaFeedback: fb } : prev));
+    void criteriaJob.clearJob();
+  }, [criteriaJob.isDone]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const autosave =
     !exercise || step === 0 || step === 7
       ? null
       : () => {
-          const scoringEx = exercise.variant === "scoring" ? exercise : null;
-          const updated: EvaluativeExerciseRow =
+          const cleanedCriteria =
+            exercise.variant !== "uncertainty"
+              ? userProposedCriteria
+                  .map((c) => ({ name: c.name.trim(), rationale: c.rationale.trim() }))
+                  .filter((c) => c.name || c.rationale)
+              : undefined;
+          const patch: Record<string, unknown> =
             exercise.variant === "matrix"
-              ? { ...exercise, placements, currentStep: step }
+              ? {
+                  placements,
+                  ...(cleanedCriteria?.length ? { userProposedCriteria: cleanedCriteria } : {}),
+                  currentStep: step,
+                }
               : exercise.variant === "uncertainty"
                 ? {
-                    ...exercise,
                     userProbabilities,
                     userPayoffs,
                     outcomeIntuitionText,
                     currentStep: step,
                   }
                 : {
-                    ...exercise,
                     criterionWeights,
                     scores,
-                    userStakeholderMapping:
-                      scoringEx && isGeopoliticsEvaluativeExercise(scoringEx)
-                        ? userStakeholderMapping
-                            .map((e) => ({
-                              name: e.name.trim(),
-                              wants: e.wants.trim(),
-                            }))
-                            .filter((e) => e.name || e.wants)
-                        : scoringEx?.userStakeholderMapping,
-                    stakeholderMappingRevealed:
-                      scoringEx && isGeopoliticsEvaluativeExercise(scoringEx)
-                        ? stakeholderMappingRevealed
-                        : scoringEx?.stakeholderMappingRevealed,
+                    ...(cleanedCriteria?.length ? { userProposedCriteria: cleanedCriteria } : {}),
+                    ...(isGeopoliticsEvaluativeExercise(exercise)
+                      ? {
+                          userStakeholderMapping: userStakeholderMapping
+                            .map((e) => ({ name: e.name.trim(), wants: e.wants.trim() }))
+                            .filter((e) => e.name || e.wants),
+                          stakeholderMappingRevealed,
+                        }
+                      : {}),
                     currentStep: step,
                   };
-          void putExercise(updated);
+          void patchExercise(exercise.id, patch);
         };
   useDebouncedSave(pendingSave, autosave, 2000, [
     placements,
     scores,
     criterionWeights,
+    userProposedCriteria,
     userStakeholderMapping,
     stakeholderMappingRevealed,
     userProbabilities,
@@ -234,6 +282,78 @@ export function useEvaluativeFlow({
     outcomeIntuitionText,
     step,
   ]);
+
+  const openedCreateRunRef = useRef<string | null>(null);
+
+  const openCreatedRow = useCallback(
+    async (data: EvaluativeExercisePayload, d: string, customScenarioOut?: string) => {
+      const id = crypto.randomUUID();
+      const base = payloadToRow(id, d, data, customScenarioOut);
+      const row: EvaluativeExerciseRow = {
+        ...base,
+        level,
+        trackStepId: trackStepFromUrl(),
+        currentStep: 1,
+      };
+      await putExercise(row);
+      setupDraft.clear();
+      void clearCreateJob();
+      rememberExerciseInUrl(row);
+      setExercise(row);
+      if (row.variant === "matrix") {
+        setPlacements({});
+      } else if (row.variant === "uncertainty") {
+        setUserProbabilities({});
+        setUserPayoffs({});
+        setOutcomeIntuitionText("");
+      } else {
+        const geo = isGeopoliticsEvaluativeExercise(row);
+        const w: Record<string, number> = {};
+        const s: Record<string, Record<string, number>> = {};
+        for (const c of row.criteria) w[c.id] = geo ? 3 : c.suggestedWeight;
+        for (const o of row.options) {
+          if (geo) {
+            s[o.id] = Object.fromEntries(row.criteria.map((c) => [c.id, 3]));
+          } else {
+            s[o.id] = { ...o.suggestedScores };
+          }
+        }
+        setCriterionWeights(w);
+        setScores(s);
+      }
+      setPerspectiveText(null);
+      setPerspectiveStructured(null);
+      setTakeaway("");
+      setUsePlan("");
+      setUserProposedCriteria(
+        Array.from({ length: 4 }, () => ({ name: "", rationale: "" })),
+      );
+      setCriteriaPhase("input");
+      setCriteriaFeedback(null);
+      setCriteriaFeedbackLoading(false);
+      setUserStakeholderMapping(
+        Array.from({ length: 4 }, () => ({ name: "", wants: "" })),
+      );
+      setStakeholderMappingRevealed(false);
+      setStep(1);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [level],
+  );
+
+  useEffect(() => {
+    const data = createJobResult?.data as EvaluativeExercisePayload | undefined;
+    if (!data || step !== 0 || exercise) return;
+    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
+    openedCreateRunRef.current = createJobRunId;
+    const resolved = resolveDomainAndScenario({
+      mode: setupMode,
+      domain,
+      customScenario: customScenarioText,
+    });
+    const d = resolved.ok ? resolved.effectiveDomain : domain.trim() || "General";
+    void openCreatedRow(data, d, resolved.ok ? resolved.customScenarioOut : undefined);
+  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const startGenerate = useCallback(
     async (
@@ -260,6 +380,7 @@ export function useEvaluativeFlow({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            jobKey: "create_evaluative",
             domain: d,
             userContext: userContext || undefined,
             exerciseType: "evaluative",
@@ -278,54 +399,7 @@ export function useEvaluativeFlow({
           setError(json.error);
           return;
         }
-        const id = crypto.randomUUID();
-        const base = payloadToRow(id, d, json.data, customScenarioOut);
-        const row: EvaluativeExerciseRow = {
-          ...base,
-          // Geopolitics has levels too (PLAN-geopolitics.md G1.1).
-          level,
-          trackStepId: trackStepFromUrl(),
-          currentStep: 1,
-        };
-        await putExercise(row);
-        rememberExerciseInUrl(row);
-        setExercise(row);
-        if (row.variant === "matrix") {
-          setPlacements({});
-        } else if (row.variant === "uncertainty") {
-          setUserProbabilities({});
-          setUserPayoffs({});
-          setOutcomeIntuitionText("");
-        } else {
-          const geo = isGeopoliticsEvaluativeExercise(row);
-          const w: Record<string, number> = {};
-          const s: Record<string, Record<string, number>> = {};
-          for (const c of row.criteria) w[c.id] = geo ? 3 : c.suggestedWeight;
-          for (const o of row.options) {
-            if (geo) {
-              s[o.id] = Object.fromEntries(row.criteria.map((c) => [c.id, 3]));
-            } else {
-              s[o.id] = { ...o.suggestedScores };
-            }
-          }
-          setCriterionWeights(w);
-          setScores(s);
-        }
-        setPerspectiveText(null);
-        setPerspectiveStructured(null);
-        setTakeaway("");
-        setUsePlan("");
-        setUserProposedCriteria(
-          Array.from({ length: 4 }, () => ({ name: "", rationale: "" })),
-        );
-        setCriteriaPhase("input");
-        setCriteriaFeedback(null);
-        setCriteriaFeedbackLoading(false);
-        setUserStakeholderMapping(
-          Array.from({ length: 4 }, () => ({ name: "", wants: "" })),
-        );
-        setStakeholderMappingRevealed(false);
-        setStep(1);
+        await openCreatedRow(json.data, d, customScenarioOut);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Generate failed");
       } finally {
@@ -467,6 +541,7 @@ export function useEvaluativeFlow({
           exercise.variant === "matrix"
             ? {
                 requestId,
+                exerciseId: exercise.id,
                 variant: "matrix" as const,
                 title: exercise.title,
                 domain: exercise.domain,
@@ -477,6 +552,7 @@ export function useEvaluativeFlow({
               }
             : {
                 requestId,
+                exerciseId: exercise.id,
                 variant: "scoring" as const,
                 title: exercise.title,
                 domain: exercise.domain,
@@ -501,7 +577,8 @@ export function useEvaluativeFlow({
           setCriteriaFeedback(fb);
           const updated = { ...exercise, criteriaFeedback: fb };
           setExercise(updated);
-          void putExercise(updated);
+          void patchExercise(exercise.id, { criteriaFeedback: fb });
+          void criteriaJob.clearJob();
         }
       } catch {
         // Non-blocking: criteria feedback failures don't block the flow.
@@ -537,6 +614,7 @@ export function useEvaluativeFlow({
     }
     setError(null);
     setLoading(true);
+    pendingSave.flush();
     try {
       const userContext = await getUserContext();
       const kind =
@@ -549,6 +627,8 @@ export function useEvaluativeFlow({
         ex.variant === "matrix"
           ? {
               kind,
+              exerciseId: ex.id,
+              nextStep: 4,
               title: ex.title,
               domain: ex.domain,
               confidenceBefore: confidence,
@@ -558,6 +638,8 @@ export function useEvaluativeFlow({
           : ex.variant === "uncertainty"
             ? {
                 kind,
+                exerciseId: ex.id,
+                nextStep: 4,
                 title: ex.title,
                 domain: ex.domain,
                 confidenceBefore: confidence,
@@ -566,6 +648,8 @@ export function useEvaluativeFlow({
               }
             : {
                 kind,
+                exerciseId: ex.id,
+                nextStep: 4,
                 title: ex.title,
                 domain: ex.domain,
                 confidenceBefore: confidence,

@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { practicePhase } from "@/components/shared/ExerciseShell";
 import { ConceptList } from "@/components/exercises/LearnFirst";
 import { outcomeNumbers } from "@/components/exercises/PayoffMatrix";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
 import { parsePerspectiveFetchJson } from "@/lib/ai/perspective-response";
-import { putExercise } from "@/lib/db/exercises";
+import { patchExerciseUserFields, putExercise } from "@/lib/db/exercises";
+import { readSessionJson, useLocalDraftSync, writeSessionJson } from "@/lib/storage/use-local-draft";
 import { rememberExerciseInUrl } from "@/lib/nav/exercise-url";
 import { getLanguageLevelForRequest, getUserContext } from "@/lib/db/settings";
 import { getGenerationContext, trackStepFromUrl } from "@/lib/db/generation-context";
@@ -74,6 +75,9 @@ export function useStrategyFlow({
     levelSuggestion,
     setLevelSuggestion,
     pendingSave,
+    createJobResult,
+    createJobRunId,
+    clearCreateJob,
   } = flow;
   const initialCase = geoGameCaseById(initialDomain?.trim());
   const [area, setArea] = useState(
@@ -87,6 +91,27 @@ export function useStrategyFlow({
   const [questionIndex, setQuestionIndex] = useState(0);
   const [rankPlayer, setRankPlayer] = useState<"A" | "B">("A");
   const [showTerms, setShowTerms] = useState(false);
+
+  const setupDraft = useLocalDraftSync<{ area: string; geoCaseId: string | null }>(
+    step === 0 && !resumeId ? "setup_strategy" : null,
+    step === 0 && !resumeId,
+    { area, geoCaseId },
+    (s) => {
+      if (s.area !== undefined) setArea(s.area);
+      if (s.geoCaseId !== undefined) setGeoCaseId(s.geoCaseId);
+    },
+  );
+
+  useEffect(() => {
+    if (!exercise) return;
+    const saved = readSessionJson<{ q?: number; p?: "A" | "B" }>(`cogi:strategy:ui:${exercise.id}`);
+    if (typeof saved?.q === "number") setQuestionIndex(saved.q);
+    if (saved?.p === "A" || saved?.p === "B") setRankPlayer(saved.p);
+  }, [exercise?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (exercise) writeSessionJson(`cogi:strategy:ui:${exercise.id}`, { q: questionIndex, p: rankPlayer });
+  }, [exercise, questionIndex, rankPlayer]);
 
   const setupLevel = STRATEGY_LEVELS[level];
   const cfg = exercise ? STRATEGY_LEVELS[exercise.level] : setupLevel;
@@ -111,10 +136,78 @@ export function useStrategyFlow({
   const autosaveRow = step === 1 ? exercise : null;
   useDebouncedSave(
     pendingSave,
-    autosaveRow ? () => void putExercise(autosaveRow) : null,
+    autosaveRow ? () => void patchExerciseUserFields(autosaveRow) : null,
     1000,
     [exercise, step],
   );
+
+  const openCreatedRow = async (d: StrategyExercisePayload) => {
+    const gameCase = pickedCase;
+    const id = crypto.randomUUID();
+    const keys = d.optionsA.flatMap((a) =>
+      d.optionsB.map((b) => cellKey(a.id, b.id)),
+    );
+    const cfgNow = STRATEGY_LEVELS[level];
+    const row: StrategyExerciseRow = {
+      id,
+      type: "strategy",
+      domain: gameCase ? gameCase.title : area.trim() || "Business & prices",
+      ...(gameCase ? { geoCaseId: gameCase.id } : {}),
+      title: d.title,
+      scenario: d.scenario,
+      concepts: d.concepts,
+      conceptChecks: d.conceptChecks,
+      players: d.players,
+      optionsA: d.optionsA,
+      optionsB: d.optionsB,
+      cells: d.cells,
+      gameType: d.gameType,
+      insight: d.insight,
+      level,
+      part: "learn",
+      conceptAnswers: [],
+      answers: cfgNow.showPayoffs
+        ? { bestReplies: {}, prediction: [] }
+        : {
+            ranks: {
+              A: shuffled(keys, `${id}-A`),
+              B: shuffled(keys, `${id}-B`),
+            },
+            prediction: [],
+            ...(cfgNow.extraQuestions
+              ? { dominant: { A: "", B: "" }, betterForBoth: [] }
+              : {}),
+          },
+      userWhy: "",
+      confidenceBefore: null,
+      aiPerspective: null,
+      trackStepId: trackStepFromUrl(),
+      createdAt: new Date().toISOString(),
+      completedAt: null,
+      currentStep: 1,
+    };
+    await putExercise(row);
+    setupDraft.clear();
+    void clearCreateJob();
+    rememberExerciseInUrl(row);
+    setExercise(row);
+    setQuestionIndex(0);
+    setRankPlayer("A");
+    setPerspectiveStructured(null);
+    setTakeaway("");
+    setUsePlan("");
+    setStep(1);
+  };
+
+  const openedCreateRunRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const data = createJobResult?.data as StrategyExercisePayload | undefined;
+    if (!data || step !== 0 || exercise) return;
+    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
+    openedCreateRunRef.current = createJobRunId;
+    void openCreatedRow(data);
+  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseLevel = (next: PracticeLevel) => {
     flow.chooseLevel(next);
@@ -137,6 +230,7 @@ export function useStrategyFlow({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          jobKey: "create_strategy",
           exerciseType: "strategy",
           domain: gameCase ? gameCase.title : area.trim(),
           ...(gameCase ? { geoCaseId: gameCase.id } : {}),
@@ -153,59 +247,7 @@ export function useStrategyFlow({
         setError(json.error);
         return;
       }
-      const d = json.data;
-      const id = crypto.randomUUID();
-      const keys = d.optionsA.flatMap((a) =>
-        d.optionsB.map((b) => cellKey(a.id, b.id)),
-      );
-      const cfgNow = STRATEGY_LEVELS[level];
-      const row: StrategyExerciseRow = {
-        id,
-        type: "strategy",
-        domain: gameCase ? gameCase.title : area.trim(),
-        ...(gameCase ? { geoCaseId: gameCase.id } : {}),
-        title: d.title,
-        scenario: d.scenario,
-        concepts: d.concepts,
-        conceptChecks: d.conceptChecks,
-        players: d.players,
-        optionsA: d.optionsA,
-        optionsB: d.optionsB,
-        cells: d.cells,
-        gameType: d.gameType,
-        insight: d.insight,
-        level,
-        part: "learn",
-        conceptAnswers: [],
-        answers: cfgNow.showPayoffs
-          ? { bestReplies: {}, prediction: [] }
-          : {
-              ranks: {
-                A: shuffled(keys, `${id}-A`),
-                B: shuffled(keys, `${id}-B`),
-              },
-              prediction: [],
-              ...(cfgNow.extraQuestions
-                ? { dominant: { A: "", B: "" }, betterForBoth: [] }
-                : {}),
-            },
-        userWhy: "",
-        confidenceBefore: null,
-        aiPerspective: null,
-        trackStepId: trackStepFromUrl(),
-        createdAt: new Date().toISOString(),
-        completedAt: null,
-        currentStep: 1,
-      };
-      await putExercise(row);
-      rememberExerciseInUrl(row);
-      setExercise(row);
-      setQuestionIndex(0);
-      setRankPlayer("A");
-      setPerspectiveStructured(null);
-      setTakeaway("");
-      setUsePlan("");
-      setStep(1);
+      await openCreatedRow(json.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Generate failed");
     } finally {
@@ -228,7 +270,7 @@ export function useStrategyFlow({
       return;
     }
     setLoading(true);
-    pendingSave.clear();
+    pendingSave.flush();
     try {
       const row: StrategyExerciseRow = {
         ...exercise,
@@ -240,6 +282,8 @@ export function useStrategyFlow({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           kind: "strategy",
+          exerciseId: row.id,
+          nextStep: FEEDBACK_STEP,
           exercise: row,
           userContext: userContext || undefined,
         }),

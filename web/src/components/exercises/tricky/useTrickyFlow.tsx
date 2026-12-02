@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { practicePhase } from "@/components/shared/ExerciseShell";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
-import { putExercise } from "@/lib/db/exercises";
+import { patchExerciseUserFields, putExercise } from "@/lib/db/exercises";
+import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 import { rememberExerciseInUrl } from "@/lib/nav/exercise-url";
 import { getLanguageLevelForRequest, getPracticeLevel, getUserContext } from "@/lib/db/settings";
 import { getGenerationContext } from "@/lib/db/generation-context";
@@ -49,12 +50,32 @@ export function useTrickyFlow({
     setLoading,
     confidence,
     pendingSave,
+    createJobResult,
+    createJobRunId,
+    clearCreateJob,
   } = flow;
   const [asker, setAsker] = useState(initialDomain?.trim() || TRICKY_ASKERS[0]);
   const [context, setContext] = useState<TrickyContext>("vietnam");
   const [source, setSource] = useState<"generated" | "custom_scenario">("generated");
   const [ownSituation, setOwnSituation] = useState("");
   const [needsSupport, setNeedsSupport] = useState(false);
+
+  const setupDraft = useLocalDraftSync<{
+    asker: string;
+    context: TrickyContext;
+    source: "generated" | "custom_scenario";
+    ownSituation: string;
+  }>(
+    step === 0 && !resumeId ? "setup_tricky" : null,
+    step === 0 && !resumeId,
+    { asker, context, source, ownSituation },
+    (s) => {
+      if (s.asker) setAsker(s.asker);
+      if (s.context) setContext(s.context);
+      if (s.source) setSource(s.source);
+      if (s.ownSituation) setOwnSituation(s.ownSituation);
+    },
+  );
 
   const handedScenario = useRef<string | null | undefined>(undefined);
   const setupLevel = TRICKY_LEVELS[level];
@@ -80,7 +101,50 @@ export function useTrickyFlow({
   };
 
   const autosaveRow = step === 1 ? exercise : null;
-  useDebouncedSave(pendingSave, autosaveRow ? () => void putExercise(autosaveRow) : null, 1000, [exercise, step]);
+  useDebouncedSave(pendingSave, autosaveRow ? () => void patchExerciseUserFields(autosaveRow) : null, 1000, [exercise, step]);
+
+  const openCreatedRow = async (data: TrickyExercisePayload) => {
+    const row: TrickyExerciseRow = {
+      id: crypto.randomUUID(),
+      type: "tricky",
+      domain: asker.trim() || TRICKY_ASKERS[0],
+      context,
+      customScenario: source === "custom_scenario" ? ownSituation.trim() : undefined,
+      title: data.title,
+      setting: data.setting,
+      asker: data.asker,
+      concepts: data.concepts,
+      conceptChecks: data.conceptChecks,
+      rounds: data.rounds,
+      level,
+      part: "learn",
+      conceptAnswers: [],
+      roundsDone: 0,
+      picks: [],
+      answers: [],
+      confidenceBefore: null,
+      aiPerspective: null,
+      createdAt: new Date().toISOString(),
+      completedAt: null,
+      currentStep: 1,
+    };
+    await putExercise(row);
+    setupDraft.clear();
+    void clearCreateJob();
+    rememberExerciseInUrl(row);
+    setExercise(row);
+    setStep(1);
+  };
+
+  const openedCreateRunRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const data = createJobResult?.data as TrickyExercisePayload | undefined;
+    if (!data || step !== 0 || exercise) return;
+    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
+    openedCreateRunRef.current = createJobRunId;
+    void openCreatedRow(data);
+  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chooseLevel = (next: PracticeLevel) => {
     flow.chooseLevel(next);
@@ -105,6 +169,7 @@ export function useTrickyFlow({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          jobKey: "create_tricky",
           exerciseType: "tricky",
           domain: asker.trim(),
           context,
@@ -123,35 +188,7 @@ export function useTrickyFlow({
         else setError(json.error);
         return;
       }
-      const data = json.data;
-      const row: TrickyExerciseRow = {
-        id: crypto.randomUUID(),
-        type: "tricky",
-        domain: asker.trim(),
-        context,
-        customScenario: source === "custom_scenario" ? ownSituation.trim() : undefined,
-        title: data.title,
-        setting: data.setting,
-        asker: data.asker,
-        concepts: data.concepts,
-        conceptChecks: data.conceptChecks,
-        rounds: data.rounds,
-        level,
-        part: "learn",
-        conceptAnswers: [],
-        roundsDone: 0,
-        picks: [],
-        answers: [],
-        confidenceBefore: null,
-        aiPerspective: null,
-        createdAt: new Date().toISOString(),
-        completedAt: null,
-        currentStep: 1,
-      };
-      await putExercise(row);
-      rememberExerciseInUrl(row);
-      setExercise(row);
-      setStep(1);
+      await openCreatedRow(json.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Generate failed");
     } finally {
@@ -193,7 +230,7 @@ export function useTrickyFlow({
     setError(null);
     setNeedsSupport(false);
     setLoading(true);
-    pendingSave.clear();
+    pendingSave.flush();
     try {
       const row: TrickyExerciseRow = { ...exercise, confidenceBefore: confidence };
       let result: TrickyResult;
@@ -204,7 +241,13 @@ export function useTrickyFlow({
         const res = await aiFetch("/api/ai/perspective", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ kind: "tricky", exercise: row, userContext: userContext || undefined }),
+          body: JSON.stringify({
+            kind: "tricky",
+            exerciseId: row.id,
+            nextStep: FEEDBACK_STEP,
+            exercise: row,
+            userContext: userContext || undefined,
+          }),
         });
         const json = await safeAiJson<
           { ok: true; result: TrickyResult } | { ok: false; error: string; safety?: "concern" }
