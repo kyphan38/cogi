@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineSpinner } from "@/components/ui/inline-spinner";
 import { SystemsFlowCanvas } from "@/components/exercises/SystemsFlowCanvas";
 import { LinkTypeGuide } from "@/components/exercises/LinkTypeGuide";
 import { SystemsLoopList } from "@/components/exercises/SystemsLoopList";
@@ -32,6 +33,7 @@ export function ConnectStep({
     criticalityStep,
     shockStep,
     regenerate,
+    loading,
     linkTypes,
     nodeLabel,
     setEdgeType,
@@ -142,8 +144,14 @@ export function ConnectStep({
             >
               Back
             </Button>
-            <Button type="button" variant="secondary" onClick={regenerate}>
-              Regenerate
+            <Button type="button" variant="secondary" onClick={regenerate} disabled={loading}>
+              {loading ? (
+                <>
+                  <InlineSpinner /> Regenerating…
+                </>
+              ) : (
+                "Regenerate"
+              )}
             </Button>
             <Button
               type="button"

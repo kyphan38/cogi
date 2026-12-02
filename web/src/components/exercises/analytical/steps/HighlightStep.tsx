@@ -1,5 +1,6 @@
 "use client";
 
+import { InlineSpinner } from "@/components/ui/inline-spinner";
 import { HighlightTag } from "@/components/exercises/HighlightTag";
 import { ConfidenceSlider } from "@/components/shared/ConfidenceSlider";
 import { Button } from "@/components/ui/button";
@@ -183,8 +184,14 @@ export function HighlightStep({
           >
             Back
           </Button>
-          <Button type="button" variant="secondary" onClick={regenerate}>
-            Regenerate
+          <Button type="button" variant="secondary" onClick={regenerate} disabled={loading}>
+            {loading ? (
+              <>
+                <InlineSpinner /> Regenerating…
+              </>
+            ) : (
+              "Regenerate"
+            )}
           </Button>
           {(walkPart == null || walkPart === "done") &&
           exercise.learnDone !== false ? (

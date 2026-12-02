@@ -101,6 +101,7 @@ export function useReframeFlow({
     createJobResult,
     createJobRunId,
     clearCreateJob,
+    oneAtATime,
   } = flow;
   const [area, setArea] = useState(initialDomain?.trim() || "Work");
   const [context, setContext] = useState<JudgmentContext>("vietnam");
@@ -223,7 +224,7 @@ export function useReframeFlow({
     if (!REFRAME_LEVELS[next].ownSituation) setSource("generated");
   };
 
-  const generate = async () => {
+  const generateNow = async () => {
     setError(null);
     setNeedsSupport(false);
     if (source === "custom_scenario" && ownSituation.trim().length < 40) {
@@ -274,6 +275,9 @@ export function useReframeFlow({
       setLoading(false);
     }
   };
+
+  /** One AI call at a time: a double tap must not start a second one. */
+  const generate = () => oneAtATime(generateNow);
 
   const rewriteMissing = (ex: ReframeExerciseRow): string | null => {
     if (cfg.rewrite === "choose")

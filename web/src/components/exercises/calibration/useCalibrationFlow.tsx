@@ -86,6 +86,7 @@ export function useCalibrationFlow({
     levelSuggestion,
     setLevelSuggestion,
     pendingSave,
+    oneAtATime,
   } = flow;
   const [topic, setTopic] = useState<CalibrationTopic>(() =>
     calibrationTopicFor(
@@ -125,7 +126,7 @@ export function useCalibrationFlow({
     flow.chooseLevel(next);
   };
 
-  const generate = async () => {
+  const generateNow = async () => {
     setError(null);
     setLoading(true);
     try {
@@ -177,6 +178,9 @@ export function useCalibrationFlow({
       setLoading(false);
     }
   };
+
+  /** One AI call at a time: a double tap must not start a second one. */
+  const generate = () => oneAtATime(generateNow);
 
   const answers = exercise?.answers ?? {};
   const setAnswer = (id: string, patch: CalibrationAnswer) =>

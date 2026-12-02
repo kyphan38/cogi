@@ -1,5 +1,6 @@
 import { getFirebaseAuth } from "@/lib/auth/firebase-client";
 import { getLanguageLevelForRequest } from "@/lib/db/settings";
+import { NETWORK_MESSAGE, isNetworkError } from "@/shared/errors/networkError";
 
 function isE2EAuthBypass(): boolean {
   return (
@@ -32,6 +33,19 @@ async function withLanguageLevel(
 }
 
 /**
+ * fetch() that turns a dropped connection (iOS "Load failed" when the app goes to the
+ * background) into a clear message. AbortError passes through untouched.
+ */
+async function sendOrExplain(path: string, init: RequestInit | undefined): Promise<Response> {
+  try {
+    return await fetch(path, init);
+  } catch (e) {
+    if (isNetworkError(e)) throw new Error(NETWORK_MESSAGE, { cause: e });
+    throw e;
+  }
+}
+
+/**
  * POST (or other) to `/api/ai/...` with Firebase ID token when available.
  */
 export async function aiFetch(path: string, init?: RequestInit): Promise<Response> {
@@ -43,7 +57,7 @@ export async function aiFetch(path: string, init?: RequestInit): Promise<Respons
     if (resolvedInit?.body != null && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
-    return fetch(path, { ...resolvedInit, headers });
+    return sendOrExplain(path, { ...resolvedInit, headers });
   }
 
   const auth = getFirebaseAuth();
@@ -64,7 +78,7 @@ export async function aiFetch(path: string, init?: RequestInit): Promise<Respons
   if (resolvedInit?.body != null && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  return fetch(path, { ...resolvedInit, headers });
+  return sendOrExplain(path, { ...resolvedInit, headers });
 }
 
 /**
@@ -92,5 +106,11 @@ export async function safeAiJson<T>(res: Response): Promise<T> {
     }
     throw new Error(msg);
   }
-  return res.json() as Promise<T>;
+  try {
+    return (await res.json()) as T;
+  } catch (e) {
+    // The connection can also drop while the body is still arriving.
+    if (isNetworkError(e)) throw new Error(NETWORK_MESSAGE, { cause: e });
+    throw e;
+  }
 }

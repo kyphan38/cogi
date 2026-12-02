@@ -59,7 +59,10 @@ export default function RootLayout({
       var orig=f.bind(window);
       var patched=function(){
         var p=orig.apply(this,arguments);
-        p.catch(function(e){if(e&&typeof e==="object"&&e.name==="AbortError")return;throw e;});
+        /* Side branch only marks p handled. Rethrowing here made a second promise
+           that went unhandled for every other error (e.g. iOS "Load failed"), even
+           when the caller caught it. The caller still gets p and its rejection. */
+        p.catch(function(){});
         return p;
       };
       patched.__cogiAbortPatched=true;

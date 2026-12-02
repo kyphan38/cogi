@@ -1,12 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState, type DependencyList } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type DependencyList,
+  type SetStateAction,
+} from "react";
 import { completePracticeExercise } from "@/lib/db/complete-exercise";
 import { deleteAiJob, useAiJob } from "@/lib/db/ai-jobs";
 import { getExercise, patchExercise, putExercise } from "@/lib/db/exercises";
 import { getPracticeLevel, setPracticeLevel } from "@/lib/db/settings";
 import { commonResumeState, DEFAULT_CONFIDENCE, DONE_STEP, resumableRow, scheduleSave } from "@/lib/exercise/flow";
 import { levelSuggestionFor } from "@/lib/exercise/level-suggestion";
+import { createOneAtATime } from "@/lib/exercise/one-at-a-time";
 import {
   DEFAULT_PRACTICE_LEVEL,
   type LevelledExerciseType,
@@ -32,7 +39,7 @@ export function useExerciseFlow<Row extends Exercise, Step extends number>(opts:
   loadLevel?: boolean;
 }) {
   const { type, resumeId, isRow, loadLevel = true } = opts;
-  const [step, setStep] = useState<Step>(0 as Step);
+  const [step, setStepState] = useState<Step>(0 as Step);
   const [level, setLevel] = useState<PracticeLevel>(DEFAULT_PRACTICE_LEVEL);
   const [exercise, setExercise] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +121,15 @@ export function useExerciseFlow<Row extends Exercise, Step extends number>(opts:
       cancelled = true;
     };
   }, [exercise?.id, perspectiveJob.isDone, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** A new step clears the last error, so an old one never shows on the next screen. */
+  const setStep = useCallback((next: SetStateAction<Step>) => {
+    setError(null);
+    setStepState(next);
+  }, []);
+
+  // One generate at a time (see createOneAtATime).
+  const [oneAtATime] = useState(createOneAtATime);
 
   useEffect(() => {
     if (loadLevel) void getPracticeLevel(type).then(setLevel);
@@ -217,6 +233,7 @@ export function useExerciseFlow<Row extends Exercise, Step extends number>(opts:
     pendingSave,
     advance,
     finish,
+    oneAtATime,
   };
 }
 

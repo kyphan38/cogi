@@ -236,7 +236,13 @@ export function EvaluateStep({
               onClick={regenerate}
               disabled={loading}
             >
-              Regenerate
+              {loading ? (
+                <>
+                  <InlineSpinner /> Regenerating…
+                </>
+              ) : (
+                "Regenerate"
+              )}
             </Button>
             <Button
               type="button"

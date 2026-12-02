@@ -78,6 +78,7 @@ export function useStrategyFlow({
     createJobResult,
     createJobRunId,
     clearCreateJob,
+    oneAtATime,
   } = flow;
   const initialCase = geoGameCaseById(initialDomain?.trim());
   const [area, setArea] = useState(
@@ -213,7 +214,7 @@ export function useStrategyFlow({
     flow.chooseLevel(next);
   };
 
-  const generate = async () => {
+  const generateNow = async () => {
     setError(null);
     const gameCase = pickedCase;
     if (!gameCase && !area.trim()) {
@@ -254,6 +255,9 @@ export function useStrategyFlow({
       setLoading(false);
     }
   };
+
+  /** One AI call at a time: a double tap must not start a second one. */
+  const generate = () => oneAtATime(generateNow);
 
   const getFeedback = async () => {
     if (!exercise?.answers) return;

@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { safeAiJson } from "./ai-fetch";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { NETWORK_MESSAGE } from "@/shared/errors/networkError";
+import { aiFetch, safeAiJson } from "./ai-fetch";
+
+const currentUser = { getIdToken: () => Promise.resolve("token") };
+vi.mock("@/lib/auth/firebase-client", () => ({
+  getFirebaseAuth: () => ({ currentUser }),
+}));
+vi.mock("@/lib/db/settings", () => ({
+  getLanguageLevelForRequest: () => Promise.resolve("B2"),
+}));
 
 function mockResponse(
   body: unknown,
@@ -88,5 +97,44 @@ describe("safeAiJson", () => {
     await expect(safeAiJson(res)).rejects.toThrow(
       "Exercise generation timed out. Please try again.",
     );
+  });
+});
+
+describe("aiFetch network errors", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each(["Load failed", "Failed to fetch", "NetworkError when attempting to fetch resource."])(
+    "turns a dropped connection (%s) into the clear message",
+    async (raw) => {
+      vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError(raw))));
+      await expect(aiFetch("/api/ai/x", { method: "POST", body: "{}" })).rejects.toThrow(
+        NETWORK_MESSAGE,
+      );
+    },
+  );
+
+  it("lets an AbortError pass through untouched", async () => {
+    const abort = new DOMException("The operation was aborted.", "AbortError");
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(abort)));
+    await expect(aiFetch("/api/ai/x", { method: "POST", body: "{}" })).rejects.toBe(abort);
+  });
+
+  it("returns the response when fetch works", async () => {
+    const res = mockResponse({ ok: true });
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(res)));
+    await expect(aiFetch("/api/ai/x", { method: "POST", body: "{}" })).resolves.toBe(res);
+  });
+});
+
+describe("safeAiJson network errors", () => {
+  it("turns a drop while reading the body into the clear message", async () => {
+    const res = {
+      ok: true,
+      status: 200,
+      json: () => Promise.reject(new TypeError("Load failed")),
+    } as unknown as Response;
+    await expect(safeAiJson(res)).rejects.toThrow(NETWORK_MESSAGE);
   });
 });

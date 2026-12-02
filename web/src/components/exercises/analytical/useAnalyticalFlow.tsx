@@ -116,6 +116,7 @@ export function useAnalyticalFlow({
     createJobResult,
     createJobRunId,
     clearCreateJob,
+    oneAtATime,
   } = flow;
   const [domain, setDomain] = useState(initialDomain?.trim() ?? "");
   const [domainSuggestions, setDomainSuggestions] = useState<string[]>([]);
@@ -281,7 +282,7 @@ export function useAnalyticalFlow({
     });
   }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const startGenerate = useCallback(
+  const generateNow = useCallback(
     async (
       domainOverride?: string,
       modeOverride?: "generated" | "real_data" | "custom_scenario",
@@ -401,6 +402,11 @@ export function useAnalyticalFlow({
       usePlan,
       setUsePlan,
     ],
+  );
+
+  const startGenerate = useCallback(
+    (...args: Parameters<typeof generateNow>) => oneAtATime(() => generateNow(...args)),
+    [generateNow, oneAtATime],
   );
 
   const autoGenerateTriggered = useRef(false);

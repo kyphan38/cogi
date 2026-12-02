@@ -53,6 +53,7 @@ export function useHumorFlow({
     createJobResult,
     createJobRunId,
     clearCreateJob,
+    oneAtATime,
   } = flow;
   const [place, setPlace] = useState(initialDomain?.trim() || HUMOR_PLACES[0]);
   const [context, setContext] = useState<HumorContext>("vietnam");
@@ -150,7 +151,7 @@ export function useHumorFlow({
     if (!HUMOR_LEVELS[next].ownSituation) setSource("generated");
   };
 
-  const generate = async () => {
+  const generateNow = async () => {
     setError(null);
     setNeedsSupport(false);
     if (source === "custom_scenario" && ownSituation.trim().length < 40) {
@@ -194,6 +195,9 @@ export function useHumorFlow({
       setLoading(false);
     }
   };
+
+  /** One AI call at a time: a double tap must not start a second one. */
+  const generate = () => oneAtATime(generateNow);
 
   const roundsDone = exercise?.roundsDone ?? 0;
   const allAnswered = exercise != null && roundsDone >= exercise.rounds.length;

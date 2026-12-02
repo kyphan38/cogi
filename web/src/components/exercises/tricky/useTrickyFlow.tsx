@@ -53,6 +53,7 @@ export function useTrickyFlow({
     createJobResult,
     createJobRunId,
     clearCreateJob,
+    oneAtATime,
   } = flow;
   const [asker, setAsker] = useState(initialDomain?.trim() || TRICKY_ASKERS[0]);
   const [context, setContext] = useState<TrickyContext>("vietnam");
@@ -151,7 +152,7 @@ export function useTrickyFlow({
     if (!TRICKY_LEVELS[next].ownSituation) setSource("generated");
   };
 
-  const generate = async () => {
+  const generateNow = async () => {
     setError(null);
     setNeedsSupport(false);
     if (source === "custom_scenario" && ownSituation.trim().length < 40) {
@@ -195,6 +196,9 @@ export function useTrickyFlow({
       setLoading(false);
     }
   };
+
+  /** One AI call at a time: a double tap must not start a second one. */
+  const generate = () => oneAtATime(generateNow);
 
   const roundsDone = exercise?.roundsDone ?? 0;
   const allAnswered = exercise != null && roundsDone >= exercise.rounds.length;

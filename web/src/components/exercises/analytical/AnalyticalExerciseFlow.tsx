@@ -65,7 +65,17 @@ export function AnalyticalExerciseFlow({
             >
               Retry
             </Button>
-          ) : null}
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              className="mt-2"
+              onClick={() => setError(null)}
+            >
+              Dismiss
+            </Button>
+          )}
         </Alert>
       ) : null}
 

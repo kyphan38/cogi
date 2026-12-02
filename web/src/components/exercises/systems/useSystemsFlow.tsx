@@ -125,6 +125,7 @@ export function useSystemsFlow({
     createJobResult,
     createJobRunId,
     clearCreateJob,
+    oneAtATime,
   } = flow;
 
   const [userEdges, setUserEdges] = useState<SystemsUserEdge[]>([]);
@@ -316,7 +317,7 @@ export function useSystemsFlow({
     void openCreatedRow(data, d, resolved.ok ? resolved.customScenarioOut : undefined);
   }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const startGenerate = useCallback(
+  const generateNow = useCallback(
     async (
       domainOverride?: string,
       modeOverride?: "generated" | "custom_scenario",
@@ -388,6 +389,11 @@ export function useSystemsFlow({
       usePlan,
       setUsePlan,
     ],
+  );
+
+  const startGenerate = useCallback(
+    (...args: Parameters<typeof generateNow>) => oneAtATime(() => generateNow(...args)),
+    [generateNow, oneAtATime],
   );
 
   const autoGenerateTriggered = useRef(false);
