@@ -7,7 +7,7 @@ import {
   GEOPOLITICS_EVALUATIVE_STEP_LABELS,
   EVALUATIVE_UNCERTAINTY_STEP_LABELS,
 } from "@/components/shared/ExerciseShell";
-import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useRegenerate } from "@/components/exercises/flow/useRegenerate";
 import { EVALUATIVE_LEVELS } from "@/lib/exercise/evaluative-levels";
 import { type PracticeLevel } from "@/lib/exercise/levels";
 import { scoreEvaluative } from "@/lib/exercise/evaluative-score";
@@ -61,7 +61,6 @@ export function useEvaluativeFlow({
   initialSource?: "generated" | "real_data" | "custom_scenario";
   autoGenerate?: boolean;
 } = {}) {
-  const confirm = useConfirm();
   const [domain, setDomain] = useState(initialDomain?.trim() ?? "");
   const [setupMode, setSetupMode] = useState<"generated" | "custom_scenario">(
     initialSource === "custom_scenario" ? "custom_scenario" : "generated",
@@ -465,20 +464,7 @@ export function useEvaluativeFlow({
     void startGenerate();
   }, [autoGenerate, autoGenerateReady, initialDomain, resumeId, startGenerate]);
 
-  const regenerate = () => {
-    void (async () => {
-      if (Object.keys(placements).length > 0) {
-        const ok = await confirm({
-          title: "Discard current work and regenerate?",
-          confirmLabel: "Regenerate",
-          destructive: true,
-        });
-        if (!ok) return;
-      }
-      setError(null);
-      void startGenerate();
-    })();
-  };
+  const regenerate = useRegenerate(Object.keys(placements).length > 0, setError, startGenerate);
 
   const mergedMatrixExercise = (): EvaluativeMatrixRow | null => {
     if (!exercise || exercise.variant !== "matrix") return null;
