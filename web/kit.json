@@ -7,7 +7,13 @@
         "allowed-user.ts"
       ]
     },
-    "data",
+    {
+      "name": "data",
+      "files": [
+        "useSaveOnLeave.ts",
+        "draftStorage.ts"
+      ]
+    },
     {
       "name": "pwa",
       "files": [
@@ -15,6 +21,8 @@
         "ServiceWorkerRegistrar.tsx"
       ]
     },
-    "errors"
+    "errors",
+    "theme",
+    "guide"
   ]
 }
