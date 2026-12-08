@@ -1,7 +1,7 @@
 "use client";
 
 import { FirebaseApp, FirebaseOptions, getApp, getApps, initializeApp } from "firebase/app";
-import { Auth, getAuth } from "firebase/auth";
+import { Auth, getAuth, onAuthStateChanged } from "firebase/auth";
 import {
   Firestore,
   getFirestore,
@@ -9,6 +9,7 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
 } from "firebase/firestore";
+import { markAuthKnown, pendingUidHint } from "@/lib/auth/uid-hint";
 import { DB_ID } from "@/lib/firebase-db-id";
 
 function readFirebaseConfig(): FirebaseOptions {
@@ -49,6 +50,8 @@ export function getFirebaseApp(): FirebaseApp {
 export function getFirebaseAuth(): Auth {
   if (cachedAuth) return cachedAuth;
   cachedAuth = getAuth(getFirebaseApp());
+  // From auth's first answer on, data access stops using last session's uid.
+  if (typeof window !== "undefined") onAuthStateChanged(cachedAuth, markAuthKnown);
   return cachedAuth;
 }
 
@@ -82,7 +85,8 @@ export function getCurrentUidOrThrow(): string {
   ) {
     return "e2e-test-user-uid";
   }
-  const uid = getFirebaseAuth().currentUser?.uid;
+  // While auth is still loading, last session's uid: reads come from the cache at once.
+  const uid = getFirebaseAuth().currentUser?.uid || pendingUidHint();
   if (!uid) {
     throw new Error("Authenticated Firebase user is required for data access.");
   }
