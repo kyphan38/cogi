@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { onIdTokenChanged, signOut } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/auth/firebase-client";
 import { hasAllowlistConfig, isAllowedUser } from "@/lib/auth/allowed-user";
+import { noSubscribe, readUidHint, writeUidHint } from "@/lib/auth/uid-hint";
 import { awaitRouterReplace } from "@/lib/nav/await-router-replace";
 
 type FirebaseAuthGateProps = {
@@ -20,13 +21,20 @@ function isAbortError(e: unknown): boolean {
   );
 }
 
+/**
+ * With last session's uid on this device (uid-hint.ts), children show at once
+ * without waiting for Firebase Auth. Only a signed-out or not-allowed answer
+ * goes to /login.
+ */
 export function FirebaseAuthGate({ children }: FirebaseAuthGateProps) {
   const router = useRouter();
   const pathname = usePathname();
   // Always start "loading" so SSR and the first client render match (avoids hydration
   // mismatch when E2E sets __E2E_AUTH_BYPASS__ via init script).
-  const [status, setStatus] = useState<"loading" | "ready">("loading");
+  // "out": auth said signed out or not allowed. Children hide at once, even with a hint.
+  const [status, setStatus] = useState<"loading" | "ready" | "out">("loading");
   const authListenerEpoch = useRef(0);
+  const hint = useSyncExternalStore(noSubscribe, readUidHint, () => "");
 
   const targetNext = useMemo(() => {
     if (!pathname || pathname === "/") return "";
@@ -65,16 +73,17 @@ export function FirebaseAuthGate({ children }: FirebaseAuthGateProps) {
         try {
           if (!hasAllowlistConfig()) {
             if (!user) {
+              writeUidHint(null);
+              setStatus("out");
               await syncServerSession(null);
               if (epoch !== authListenerEpoch.current) return;
               await awaitRouterReplace(router, `/login${targetNext}`);
-              if (epoch !== authListenerEpoch.current) return;
-              setStatus("loading");
               return;
             }
             const idToken = await user.getIdToken();
             await syncServerSession(idToken);
             if (epoch !== authListenerEpoch.current) return;
+            writeUidHint(user.uid);
             setStatus("ready");
             return;
           }
@@ -82,9 +91,12 @@ export function FirebaseAuthGate({ children }: FirebaseAuthGateProps) {
             const idToken = await user?.getIdToken();
             await syncServerSession(idToken ?? null);
             if (epoch !== authListenerEpoch.current) return;
+            writeUidHint(user?.uid ?? null);
             setStatus("ready");
             return;
           }
+          writeUidHint(null);
+          setStatus("out");
           await syncServerSession(null);
           if (epoch !== authListenerEpoch.current) return;
           if (user) {
@@ -92,8 +104,6 @@ export function FirebaseAuthGate({ children }: FirebaseAuthGateProps) {
           }
           if (epoch !== authListenerEpoch.current) return;
           await awaitRouterReplace(router, `/login${targetNext}`);
-          if (epoch !== authListenerEpoch.current) return;
-          setStatus("loading");
         } catch (e) {
           if (isAbortError(e)) return;
           console.error("[FirebaseAuthGate] onIdTokenChanged", e);
@@ -109,7 +119,7 @@ export function FirebaseAuthGate({ children }: FirebaseAuthGateProps) {
     };
   }, [router, syncServerSession, targetNext]);
 
-  if (status !== "ready") {
+  if (status === "out" || (status === "loading" && !hint)) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center p-8 text-body text-muted-foreground">
         Checking access...

@@ -61,6 +61,8 @@ export async function aiFetch(path: string, init?: RequestInit): Promise<Respons
   }
 
   const auth = getFirebaseAuth();
+  // A page can render from last session's uid before auth has answered.
+  await auth.authStateReady();
   const user = auth.currentUser;
   if (!user) {
     return Promise.reject(new Error("Not signed in - please refresh and sign in again."));

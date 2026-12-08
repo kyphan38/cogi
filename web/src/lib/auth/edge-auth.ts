@@ -1,4 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import { EMULATOR_PROJECT_ID, USE_EMULATORS } from "@/lib/emulator";
+import { readEmulatorToken } from "@/lib/auth/emulator-token";
 
 type FirebaseTokenPayload = JWTPayload & {
   user_id?: string;
@@ -33,6 +35,10 @@ export function isEdgeAllowedUser(payload: FirebaseTokenPayload): boolean {
 }
 
 export async function verifyFirebaseJwt(token: string): Promise<FirebaseTokenPayload | null> {
+  // Emulator tokens are unsigned: accept them only in local emulator mode.
+  if (USE_EMULATORS) {
+    return token ? readEmulatorToken(token, EMULATOR_PROJECT_ID, Math.floor(Date.now() / 1000)) : null;
+  }
   if (!projectId || !token) return null;
   try {
     const { payload } = await jwtVerify(token, jwks, {

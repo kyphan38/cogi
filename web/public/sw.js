@@ -1,86 +1,37 @@
-// ============================================================
-// cogi - Service worker
+// cogi service worker: settings for the shared core (public/sw-core.js, from
+// _shared/modules/pwa). Change `version` when caching rules change.
 //
-// Copied from fina/public/sw.js. Two jobs, nothing more: receive push, and
-// cache the app shell for speed.
-//
-// --- Cache -------------------------------------------------
-//
-// /_next/static/*  cache-first forever. File names hash their content, so a
-//                  new build means new names - never stale.
-// HTML             network-first. Cache-first here would one day show last
-//                  week's build with no clue why.
-// API / Firestore  not touched. Data is never served from an old copy.
-// ============================================================
+// HTML is stale-while-revalidate: the cached page opens at once, the new build
+// shows on the next open. sw-core also caches the JS/CSS each page needs, so an
+// old page never asks for a file a newer build removed. A redirect (for example
+// to /login when the session cookie expired) never replaces a cached page.
 
-const CACHE_VERSION = 'cogi-v1';
+self.SW = {
+  version: 'cogi-v2',
+  pages: [
+    '/',
+    '/tracks',
+    '/quick',
+    '/reasoning',
+    '/simulators',
+    '/briefs',
+    '/forecasts',
+    '/geo',
+    '/terms',
+    '/terms/review',
+    '/exercise/history',
+    '/handbook',
+    '/settings',
+    '/login',
+  ],
+  assets: ['/favicon.svg', '/manifest.webmanifest'],
+  staticPrefixes: ['/_next/static/', '/icons/'],
+  skipPrefixes: ['/api/', '/__/'],
+  stripSlash: false,
+  fallback: '/',
+};
 
-// --- Cache -------------------------------------------------
-
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_VERSION));
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
-});
-
-function isStatic(url) {
-  return url.origin === self.location.origin && url.pathname.startsWith('/_next/static/');
-}
-
-function isNeverCached(url) {
-  return (
-    url.origin !== self.location.origin ||
-    url.pathname.startsWith('/api/') ||
-    url.pathname.startsWith('/__/')
-  );
-}
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  const url = new URL(req.url);
-  if (isNeverCached(url)) return;
-
-  if (isStatic(url)) {
-    event.respondWith(
-      caches.match(req).then(
-        (hit) =>
-          hit ??
-          fetch(req).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
-            }
-            return res;
-          }),
-      ),
-    );
-    return;
-  }
-
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit ?? caches.match('/'))),
-    );
-  }
-});
+importScripts('/sw-core.js');
 
 // --- Push --------------------------------------------------
 //

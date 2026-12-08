@@ -4,7 +4,7 @@ import { aiFetch, safeAiJson } from "./ai-fetch";
 
 const currentUser = { getIdToken: () => Promise.resolve("token") };
 vi.mock("@/lib/auth/firebase-client", () => ({
-  getFirebaseAuth: () => ({ currentUser }),
+  getFirebaseAuth: () => ({ currentUser, authStateReady: () => Promise.resolve() }),
 }));
 vi.mock("@/lib/db/settings", () => ({
   getLanguageLevelForRequest: () => Promise.resolve("B2"),
