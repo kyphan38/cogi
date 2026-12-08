@@ -15,200 +15,30 @@ import {
 import { createPortal } from "react-dom";
 import type { TagType, UserHighlight } from "@/lib/types/exercise";
 import {
-  GEOPOLITICS_SEMANTIC_ACCENTS,
-  NEUTRAL_TAG_MARKERS,
   isGeopoliticsSemanticTag,
   ANALYTICAL_TAG_OPTIONS,
   TAG_LABELS,
 } from "@/lib/exercise/tag-labels";
-import { splitSentences, type TextRange } from "@/lib/text/sentences";
+import type { TextRange } from "@/lib/text/sentences";
+import { HighlightTagBadge } from "@/components/exercises/HighlightTagBadge";
 import { SemanticTagPicker } from "@/components/exercises/SemanticTagPicker";
 import { Button } from "@/components/ui/button";
+import {
+  computeFloatingPosition,
+  getAnchorRect,
+  overlaps,
+  rangesEqual,
+  selectionOffsetsWithin,
+} from "@/lib/highlight/selection-range";
+import {
+  freePieces,
+  sentencePieces,
+  type PassagePiece,
+} from "@/lib/highlight/passage-pieces";
 import { cn } from "@/lib/utils";
-
-function selectionOffsetsWithin(el: HTMLElement): TextRange | null {
-  const sel = window.getSelection();
-  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
-  const range = sel.getRangeAt(0);
-  if (!el.contains(range.commonAncestorContainer)) return null;
-  const pre = range.cloneRange();
-  pre.selectNodeContents(el);
-  pre.setEnd(range.startContainer, range.startOffset);
-  const start = pre.toString().length;
-  pre.setEnd(range.endContainer, range.endOffset);
-  const end = pre.toString().length;
-  if (end <= start) return null;
-  return { start, end };
-}
-
-function rangesEqual(a: TextRange, b: TextRange): boolean {
-  return a.start === b.start && a.end === b.end;
-}
-
-function overlaps(a0: number, a1: number, b0: number, b1: number): boolean {
-  return Math.max(a0, b0) < Math.min(a1, b1);
-}
-
-/** The DOM point at a text offset, walking every text node (marks split the text). */
-function pointAt(el: HTMLElement, offset: number): { node: Node; offset: number } | null {
-  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  let seen = 0;
-  let node = walker.nextNode();
-  while (node) {
-    const len = node.textContent?.length ?? 0;
-    if (offset <= seen + len) return { node, offset: offset - seen };
-    seen += len;
-    node = walker.nextNode();
-  }
-  return null;
-}
-
-function rangeRectFromOffsets(
-  el: HTMLElement,
-  offsets: TextRange,
-): DOMRect | null {
-  const start = pointAt(el, offsets.start);
-  const end = pointAt(el, offsets.end);
-  if (!start || !end) return null;
-  const range = document.createRange();
-  range.setStart(start.node, start.offset);
-  range.setEnd(end.node, end.offset);
-  return range.getBoundingClientRect();
-}
-
-function getAnchorRect(
-  el: HTMLElement,
-  offsets: TextRange,
-): DOMRect | null {
-  const sel = window.getSelection();
-  if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
-    const live = sel.getRangeAt(0);
-    if (el.contains(live.commonAncestorContainer)) {
-      const rect = live.getBoundingClientRect();
-      if (rect.width > 0 || rect.height > 0) return rect;
-    }
-  }
-  return rangeRectFromOffsets(el, offsets);
-}
-
-function computeFloatingPosition(
-  anchor: DOMRect,
-  panelHeightEstimate = 280,
-): CSSProperties {
-  const margin = 8;
-  const viewportW = window.innerWidth;
-  const viewportH = window.innerHeight;
-  const width = Math.min(360, viewportW - margin * 2);
-  let left = anchor.left + anchor.width / 2 - width / 2;
-  left = Math.max(margin, Math.min(left, viewportW - width - margin));
-
-  const spaceBelow = viewportH - anchor.bottom - margin;
-  const spaceAbove = anchor.top - margin;
-  const placeBelow =
-    spaceBelow >= Math.min(panelHeightEstimate, 160) || spaceBelow >= spaceAbove;
-
-  const maxHeight = Math.min(
-    420,
-    Math.max(120, (placeBelow ? spaceBelow : spaceAbove) - margin),
-  );
-
-  if (placeBelow) {
-    return {
-      position: "fixed",
-      top: anchor.bottom + margin,
-      left,
-      width,
-      maxHeight,
-    };
-  }
-
-  return {
-    position: "fixed",
-    top: Math.max(margin, anchor.top - margin - maxHeight),
-    left,
-    width,
-    maxHeight,
-  };
-}
-
-function HighlightTagBadge({ tag, geoContext = false }: { tag: TagType; geoContext?: boolean }) {
-  if (isGeopoliticsSemanticTag(tag)) {
-    const accent = GEOPOLITICS_SEMANTIC_ACCENTS[tag];
-    return (
-      <span
-        className={cn(
-          "mr-2 inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-meta font-medium",
-          accent.chipClass,
-        )}
-      >
-        <span
-          className={cn("size-2 shrink-0 rounded-full", accent.dotClass)}
-          aria-hidden
-        />
-        {accent.label}
-      </span>
-    );
-  }
-  return (
-    <span
-      className={cn(
-        "mr-2 inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-meta font-medium",
-        TAG_LABELS[tag].colorClass,
-      )}
-    >
-      {geoContext && (tag === "valid_point" || tag === "unclear") ? (
-        <span className={cn("size-2 shrink-0 rounded-full", NEUTRAL_TAG_MARKERS[tag])} aria-hidden />
-      ) : null}
-      {TAG_LABELS[tag].label}
-    </span>
-  );
-}
 
 /** What the open picker acts on: a new range, or an existing highlight to change. */
 type Pending = { range: TextRange; editingId: string | null };
-
-type PassagePiece = {
-  start: number;
-  end: number;
-  /** The sentence this piece is (sentence mode); null for the space between. */
-  sentence: TextRange | null;
-  /** The highlight covering this piece, if any. */
-  highlight: UserHighlight | null;
-};
-
-function highlightOver(highlights: UserHighlight[], r: TextRange): UserHighlight | null {
-  return highlights.find((h) => overlaps(r.start, r.end, h.startOffset, h.endOffset)) ?? null;
-}
-
-/** Sentence mode: one piece per sentence and per gap between sentences. */
-function sentencePieces(passage: string, highlights: UserHighlight[]): PassagePiece[] {
-  const pieces: PassagePiece[] = [];
-  let at = 0;
-  for (const s of splitSentences(passage)) {
-    if (s.start > at) pieces.push({ start: at, end: s.start, sentence: null, highlight: null });
-    pieces.push({ start: s.start, end: s.end, sentence: s, highlight: highlightOver(highlights, s) });
-    at = s.end;
-  }
-  if (at < passage.length) pieces.push({ start: at, end: passage.length, sentence: null, highlight: null });
-  return pieces;
-}
-
-/** Free mode: split at highlight edges so highlights show in place. */
-function freePieces(passage: string, highlights: UserHighlight[]): PassagePiece[] {
-  const sorted = [...highlights].sort((a, b) => a.startOffset - b.startOffset);
-  const pieces: PassagePiece[] = [];
-  let at = 0;
-  for (const h of sorted) {
-    const start = Math.max(at, h.startOffset);
-    const end = Math.min(passage.length, h.endOffset);
-    if (end <= start) continue;
-    if (start > at) pieces.push({ start: at, end: start, sentence: null, highlight: null });
-    pieces.push({ start, end, sentence: null, highlight: h });
-    at = end;
-  }
-  if (at < passage.length) pieces.push({ start: at, end: passage.length, sentence: null, highlight: null });
-  return pieces;
-}
 
 export interface HighlightTagProps {
   passage: string;
