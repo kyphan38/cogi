@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { practicePhase } from "@/components/shared/ExerciseShell";
 import { useToast } from "@/components/ui/toast";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import type {
   AnalyticalExerciseRow,
   UserHighlight,
@@ -65,6 +66,7 @@ export function useAnalyticalFlow({
   autoGenerate?: boolean;
 } = {}) {
   const { show: showToast } = useToast();
+  const confirm = useConfirm();
   const flow = useExerciseFlow<AnalyticalExerciseRow, FlowStep>({
     type: "analytical",
     resumeId,
@@ -446,12 +448,18 @@ export function useAnalyticalFlow({
   }, [autoGenerate, autoGenerateReady, initialDomain, resumeId, startGenerate]);
 
   const regenerate = () => {
-    if (highlights.length > 0) {
-      const ok = window.confirm("Discard current work and regenerate?");
-      if (!ok) return;
-    }
-    setError(null);
-    void startGenerate();
+    void (async () => {
+      if (highlights.length > 0) {
+        const ok = await confirm({
+          title: "Discard current work and regenerate?",
+          confirmLabel: "Regenerate",
+          destructive: true,
+        });
+        if (!ok) return;
+      }
+      setError(null);
+      void startGenerate();
+    })();
   };
 
   /** `base` lets a caller pass a row it just updated, before state catches up. */

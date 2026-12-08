@@ -7,6 +7,7 @@ import {
   SYSTEMS_EXERCISE_STEP_LABELS,
   SYSTEMS_RESILIENCE_STEP_LABELS,
 } from "@/components/shared/ExerciseShell";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { linkTypesFor } from "@/lib/exercise/systems-labels";
 import { SYSTEMS_LEVELS } from "@/lib/exercise/systems-levels";
 import { type PracticeLevel } from "@/lib/exercise/levels";
@@ -65,6 +66,7 @@ export function useSystemsFlow({
   initialSource?: "generated" | "real_data" | "custom_scenario";
   autoGenerate?: boolean;
 } = {}) {
+  const confirm = useConfirm();
   const [domain, setDomain] = useState(initialDomain?.trim() ?? "");
   const [setupMode, setSetupMode] = useState<"generated" | "custom_scenario">(
     initialSource === "custom_scenario" ? "custom_scenario" : "generated",
@@ -430,12 +432,18 @@ export function useSystemsFlow({
   }, [autoGenerate, autoGenerateReady, initialDomain, resumeId, startGenerate]);
 
   const regenerate = () => {
-    if (userEdges.length > 0) {
-      const ok = window.confirm("Discard current work and regenerate?");
-      if (!ok) return;
-    }
-    setError(null);
-    void startGenerate();
+    void (async () => {
+      if (userEdges.length > 0) {
+        const ok = await confirm({
+          title: "Discard current work and regenerate?",
+          confirmLabel: "Regenerate",
+          destructive: true,
+        });
+        if (!ok) return;
+      }
+      setError(null);
+      void startGenerate();
+    })();
   };
 
   const linkTypes = linkTypesFor(exercise?.intendedConnections ?? []);
