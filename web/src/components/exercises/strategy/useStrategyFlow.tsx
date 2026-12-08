@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useOpenCreateJob } from "@/components/exercises/flow/useOpenCreateJob";
 import { practicePhase } from "@/components/shared/ExerciseShell";
 import { ConceptList } from "@/components/exercises/LearnFirst";
 import { outcomeNumbers } from "@/components/exercises/PayoffMatrix";
@@ -200,15 +201,15 @@ export function useStrategyFlow({
     setStep(1);
   };
 
-  const openedCreateRunRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    const data = createJobResult?.data as StrategyExercisePayload | undefined;
-    if (!data || step !== 0 || exercise) return;
-    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
-    openedCreateRunRef.current = createJobRunId;
-    void openCreatedRow(data);
-  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOpenCreateJob<StrategyExercisePayload>({
+    createJobResult,
+    createJobRunId,
+    step,
+    exercise,
+    open: (data) => {
+      void openCreatedRow(data);
+    },
+  });
 
   const chooseLevel = (next: PracticeLevel) => {
     flow.chooseLevel(next);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useOpenCreateJob } from "@/components/exercises/flow/useOpenCreateJob";
 import { practicePhase } from "@/components/shared/ExerciseShell";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
 import { parsePerspectiveFetchJson } from "@/lib/ai/perspective-response";
@@ -198,15 +199,15 @@ export function useReframeFlow({
     setStep(1);
   };
 
-  const openedCreateRunRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    const data = createJobResult?.data as ReframeExercisePayload | undefined;
-    if (!data || step !== 0 || exercise) return;
-    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
-    openedCreateRunRef.current = createJobRunId;
-    void openCreatedRow(data);
-  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOpenCreateJob<ReframeExercisePayload>({
+    createJobResult,
+    createJobRunId,
+    step,
+    exercise,
+    open: (data) => {
+      void openCreatedRow(data);
+    },
+  });
 
   const chooseLevel = (next: PracticeLevel) => {
     flow.chooseLevel(next);
