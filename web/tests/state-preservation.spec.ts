@@ -164,8 +164,8 @@ test.describe("State preservation - leaving an exercise", () => {
 
     await page.goBack();
     await expect(page.getByTestId("unfinished-topic")).toBeVisible();
-    page.once("dialog", (d) => void d.accept());
     await page.getByTestId("unfinished-start-over").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
     await expect(page.getByTestId("unfinished-topic")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Generate exercise" })).toBeVisible();
   });

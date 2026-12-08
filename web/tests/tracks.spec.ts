@@ -75,11 +75,13 @@ test.describe("Learning tracks", () => {
     expect(Number(await discard.evaluate((el) => getComputedStyle(el).opacity))).toBeGreaterThan(0);
 
     // Cancel keeps it; accept removes it.
-    page.once("dialog", (d) => void d.dismiss());
+    const dialog = page.getByRole("alertdialog");
     await discard.click();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
     await expect(card.getByTestId("track-next-step")).toHaveText(/Continue/);
-    page.once("dialog", (d) => void d.accept());
     await discard.click();
+    await dialog.getByRole("button", { name: "Discard" }).click();
     await expect(card.getByTestId("track-next-step")).toHaveText(/Start/);
     await expect(page.getByText("Continue", { exact: true })).toHaveCount(0);
   });
