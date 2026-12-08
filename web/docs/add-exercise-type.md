@@ -58,7 +58,7 @@ Then:
 
 ## 5. Handbook
 
-`src/lib/handbook/content.ts`: an entry with `exerciseType: "xyz"` (what it trains, what you get, how to practise, levels, tips). `content.test.ts` fails until it exists. Check the level text against `xyz-levels.ts`.
+`src/lib/handbook/entries/exercises.ts`: an entry with `exerciseType: "xyz"` (what it trains, what you get, how to practise, levels, tips). `content.test.ts` fails until it exists. Check the level text against `xyz-levels.ts`.
 
 ## 6. Tests
 

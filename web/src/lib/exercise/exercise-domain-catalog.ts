@@ -8,7 +8,6 @@ import {
   GEOPOLITICS_DOMAIN_GROUPS,
   GEOPOLITICS_SUBDOMAINS,
 } from "@/lib/exercise/geopolitics-domains";
-import type { ThinkingType } from "@/lib/types/exercise";
 
 import {
   EXERCISE_DOMAIN_CATALOG,

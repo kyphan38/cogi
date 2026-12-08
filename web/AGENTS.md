@@ -5,7 +5,7 @@ Follow `.cursor/rules/git-commits.mdc`. Git root is `../` - run `git` from `cogi
 ## Handbook (user docs) - keep it in sync
 
 The in-app Handbook (`/handbook`, under Guide in the top bar) explains every
-user-facing feature. Its content lives in `src/lib/handbook/content.ts`.
+user-facing feature. Its content lives in `src/lib/handbook/entries/` (one file per group), joined in `content.ts`.
 
 When you add a feature or change how one works (a new exercise type, a level, a tool, a
 page), update its Handbook entry **in the same change**:

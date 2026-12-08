@@ -25,7 +25,7 @@ Commit only. Do not push unless explicitly asked.
 ## Handbook (user docs) - keep it in sync
 
 The in-app Handbook (`/handbook`, under Guide in the top bar) explains every
-user-facing feature. Its content lives in `web/src/lib/handbook/content.ts`.
+user-facing feature. Its content lives in `web/src/lib/handbook/entries/` (one file per group), joined in `content.ts`.
 
 When you add a feature or change how one works (a new exercise type, a level, a tool, a
 page), update its Handbook entry **in the same change**:
@@ -50,4 +50,4 @@ page), update its Handbook entry **in the same change**:
 - Types & exercise catalog: `web/src/lib/types/exercise.ts`, `web/src/lib/exercise/`.
 - Exercise UI flows: `web/src/components/exercises/<type>/` (analytical, systems, evaluative, judgment, strategy, reframe, calibration, tricky, humor).
 - AI routes & validators: `web/src/app/api/ai/` (`route.ts`, `perspective/route.ts`), `web/src/lib/ai/validators/`.
-- Data & Handbook: `web/src/lib/db/`, `web/src/lib/handbook/content.ts`.
+- Data & Handbook: `web/src/lib/db/`, `web/src/lib/handbook/` (`content.ts`, `entries/`).
