@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
+    "dev:emu": "NEXT_PUBLIC_USE_EMULATORS=1 NEXT_PUBLIC_ALLOWED_EMAIL=dev@cogi.test ALLOWED_USER_EMAIL=dev@cogi.test NEXT_PUBLIC_ALLOWED_USER_UID= ALLOWED_USER_UID= next dev --webpack",
+    "emu": "node scripts/emu-rules.mjs && firebase --config firebase.emu.json emulators:start --only auth,firestore --project demo-cogi --import=.emulator-data --export-on-exit=.emulator-data",
+    "seed": "node scripts/seed-emu.mjs",
     "dev:turbopack": "next dev",
     "build": "next build",
     "start": "next start",

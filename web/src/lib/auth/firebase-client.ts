@@ -1,9 +1,10 @@
 "use client";
 
 import { FirebaseApp, FirebaseOptions, getApp, getApps, initializeApp } from "firebase/app";
-import { Auth, getAuth, onAuthStateChanged } from "firebase/auth";
+import { Auth, connectAuthEmulator, getAuth, onAuthStateChanged } from "firebase/auth";
 import {
   Firestore,
+  connectFirestoreEmulator,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
@@ -11,8 +12,34 @@ import {
 } from "firebase/firestore";
 import { markAuthKnown, pendingUidHint } from "@/lib/auth/uid-hint";
 import { DB_ID } from "@/lib/firebase-db-id";
+import {
+  EMULATOR_AUTH_HOST,
+  EMULATOR_FIRESTORE_HOST,
+  EMULATOR_PROJECT_ID,
+  USE_EMULATORS,
+} from "@/lib/emulator";
+
+// Hot reload re-runs this module but the SDK keeps its instances, and a second
+// connect*Emulator call on a started instance throws: connect each one once.
+const emulatorConnected: WeakSet<object> = ((globalThis as { __cogiEmu?: WeakSet<object> }).__cogiEmu ??=
+  new WeakSet());
+
+function connectOnce(target: object, connect: () => void): void {
+  if (!USE_EMULATORS || emulatorConnected.has(target)) return;
+  emulatorConnected.add(target);
+  connect();
+}
 
 function readFirebaseConfig(): FirebaseOptions {
+  // Emulator mode needs no real project config (see lib/emulator.ts).
+  if (USE_EMULATORS) {
+    return {
+      apiKey: "demo-key",
+      authDomain: `${EMULATOR_PROJECT_ID}.firebaseapp.com`,
+      projectId: EMULATOR_PROJECT_ID,
+      appId: "demo-app",
+    };
+  }
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim();
   const authDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim();
   const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
@@ -50,6 +77,8 @@ export function getFirebaseApp(): FirebaseApp {
 export function getFirebaseAuth(): Auth {
   if (cachedAuth) return cachedAuth;
   cachedAuth = getAuth(getFirebaseApp());
+  const auth = cachedAuth;
+  connectOnce(auth, () => connectAuthEmulator(auth, `http://${EMULATOR_AUTH_HOST}`, { disableWarnings: true }));
   // From auth's first answer on, data access stops using last session's uid.
   if (typeof window !== "undefined") onAuthStateChanged(cachedAuth, markAuthKnown);
   return cachedAuth;
@@ -75,6 +104,11 @@ export function getFirebaseFirestore(): Firestore {
   } else {
     cachedFirestore = getFirestore(app, DB_ID);
   }
+  const db = cachedFirestore;
+  connectOnce(db, () => {
+    const [host, port] = EMULATOR_FIRESTORE_HOST.split(":");
+    connectFirestoreEmulator(db, host!, Number(port));
+  });
   return cachedFirestore;
 }
 

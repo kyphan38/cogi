@@ -48,3 +48,8 @@ node_modules/
 .next/
 .env*
 .DS_Store
+# emulator (npm run emu)
+/.emulator/
+/.emulator-data/
+firebase-debug.log*
+firestore-debug.log*
