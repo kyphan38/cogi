@@ -1,6 +1,6 @@
 # PLAN-c3: split cogi files over 500 lines
 
-Status: plan only, waiting for owner approval (2026-12-08).
+Status: done 2026-12-08 (approved by owner the same day). Not pushed, not merged.
 Branch: `refactor/c3-split-files` in worktree `~/ws/app/.worktrees/cogi` (upstream set to
 `origin/main` locally, so `changed.ts` counts the new commits). Never push, never merge.
 
@@ -296,9 +296,28 @@ this branch is refused because its name differs from `main`. Nobody pushes anywa
 
 ## Baseline E2E
 
-Not run yet: blocked by `.env.local` (above). First thing after approval:
-`npx playwright test --workers=2 --reporter=list > e2e-base.log`, then match the passed
-count to the 256 listed tests.
+256 passed of 256 (main 4e836579 + plan commit), 8.8 min, `--workers=2`.
+
+## Result (2026-12-08)
+
+- No source or test file over 500 lines (largest: evaluative.test.ts 491, GeoMap.tsx 490).
+- Unit: 1016 -> 1063 (+35 route tests in A0, +6 create-request, +6 passage-pieces).
+- E2E: 256 -> 262 passed of 262 (+6 in setup-generate.spec.ts). Also full runs after C3a
+  and after B2: 256/256 each.
+- Lint: 29 warnings -> 26, 0 errors. Fingerprints TESTIDS and KEYS unchanged.
+- Changes from the plan:
+  - B2 moved contiguous blocks into per-type sub-hooks (`use<Type>Work`) with a
+    destructure-at-top recipe; pure merge helpers stayed in the sub-hook (no lib file).
+  - Evaluative, systems and analytical needed a second pass (`use<Type>Setup`) to get
+    under 500; B1 then replaced the copied open-job effect and the handoff,
+    auto-generate and regenerate code inside those three with `flow/useOpenCreateJob`
+    and `flow/useSetupActions`.
+  - The other five flows (reframe, strategy, judgment, tricky, humor) keep their own
+    open-job effect: the owner choice was not given, so the plan default applied.
+- `changed.ts` needs `WS_ALLOW_TEST_CHANGES=1` for route.test.ts and auth-setup.ts
+  (moved, not weakened: same test names, same code) and lists moved eslint-disable lines.
+- origin/main moved on (7 commits: deps, auth perf, emulator mode, docs move). Only
+  `AGENTS.md` overlaps. A merge needs a full E2E run again.
 
 ## Review log
 
@@ -311,3 +330,6 @@ count to the 256 listed tests.
   timeout-variant tests, auth-setup payloads in two files, `sort -u` fingerprints,
   `.tsx` when JSX moves, consistent order and E2E count formula, motion.css checked as
   plain CSS.
+- 2026-12-08, B1 code review (`ai-review.sh --by claude`, Gemini reviewed): APPROVE, 3 low
+  findings. Taken: `generateNow` type must allow a no-argument call; spec header narrowed.
+  Kept: open-job guard when runId is null (unchanged old behaviour).
