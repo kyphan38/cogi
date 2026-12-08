@@ -2,9 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
-  useRef,
-  useState,
   type Dispatch,
   type SetStateAction,
 } from "react";
@@ -26,7 +23,8 @@ import { isGeopoliticsAnalyticalDomain } from "@/lib/exercise/geopolitics-domain
 import { getLanguageLevelForRequest } from "@/lib/db/settings";
 import { getGenerationContext, trackStepFromUrl } from "@/lib/db/generation-context";
 import type { useExerciseFlow } from "@/components/exercises/flow/useExerciseFlow";
-import { takeScenarioHandoff } from "@/lib/topics/scenario-handoff";
+import { useOpenCreateJob } from "@/components/exercises/flow/useOpenCreateJob";
+import { useSetupActions } from "@/components/exercises/flow/useSetupActions";
 import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
 import { putExercise } from "@/lib/db/exercises";
 import { rememberExerciseInUrl } from "@/lib/nav/exercise-url";
@@ -203,25 +201,25 @@ export function useSystemsSetup(s: SystemsSetupInput) {
     [level],
   );
 
-  const openedCreateRunRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    const data = createJobResult?.data as
-      | SystemsExercisePayload
-      | GeopoliticsSystemsExercisePayload
-      | SystemsResilienceExercisePayload
-      | undefined;
-    if (!data || step !== 0 || exercise) return;
-    if (createJobRunId && openedCreateRunRef.current === createJobRunId) return;
-    openedCreateRunRef.current = createJobRunId;
-    const resolved = resolveDomainAndScenario({
-      mode: setupMode,
-      domain,
-      customScenario: customScenarioText,
-    });
-    const d = resolved.ok ? resolved.effectiveDomain : domain.trim() || "General";
-    void openCreatedRow(data, d, resolved.ok ? resolved.customScenarioOut : undefined);
-  }, [createJobResult, createJobRunId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useOpenCreateJob<
+    | SystemsExercisePayload
+    | GeopoliticsSystemsExercisePayload
+    | SystemsResilienceExercisePayload
+  >({
+    createJobResult,
+    createJobRunId,
+    step,
+    exercise,
+    open: (data) => {
+      const resolved = resolveDomainAndScenario({
+        mode: setupMode,
+        domain,
+        customScenario: customScenarioText,
+      });
+      const d = resolved.ok ? resolved.effectiveDomain : domain.trim() || "General";
+      void openCreatedRow(data, d, resolved.ok ? resolved.customScenarioOut : undefined);
+    },
+  });
 
   const generateNow = useCallback(
     async (
@@ -297,52 +295,30 @@ export function useSystemsSetup(s: SystemsSetupInput) {
     ],
   );
 
-  const startGenerate = useCallback(
-    (...args: Parameters<typeof generateNow>) => oneAtATime(() => generateNow(...args)),
-    [generateNow, oneAtATime],
-  );
-
-  const autoGenerateTriggered = useRef(false);
-  const [autoGenerateReady, setAutoGenerateReady] = useState(false);
-  /** A scenario handed over from the New exercise page; read once (dev runs effects twice). */
-  const handoffRead = useRef(false);
-  useEffect(() => {
-    if (autoGenerateReady || resumeId) return;
-    if (!handoffRead.current) {
-      handoffRead.current = true;
-      const data = takeScenarioHandoff();
+  const {
+    startGenerate,
+    autoGenerateTriggered,
+    autoGenerateReady,
+    setAutoGenerateReady,
+    handoffRead,
+    regenerate,
+  } = useSetupActions({
+    generateNow,
+    oneAtATime,
+    resumeId,
+    initialDomain,
+    autoGenerate,
+    applyHandoff: (data) => {
       // Show the box that holds the handed-over text.
       if (data) setEntryMode("manual");
       if (data?.source === "custom_scenario" && data.customScenarioText) {
         setSetupMode("custom_scenario");
         setCustomScenarioText(data.customScenarioText);
       }
-    }
-    setAutoGenerateReady(true);
-  }, [autoGenerateReady, resumeId]);
-
-  useEffect(() => {
-    if (
-      autoGenerateTriggered.current ||
-      !autoGenerate ||
-      !autoGenerateReady ||
-      resumeId
-    )
-      return;
-    const d = initialDomain?.trim();
-    if (!d) return;
-    autoGenerateTriggered.current = true;
-    void startGenerate();
-  }, [autoGenerate, autoGenerateReady, initialDomain, resumeId, startGenerate]);
-
-  const regenerate = () => {
-    if (userEdges.length > 0) {
-      const ok = window.confirm("Discard current work and regenerate?");
-      if (!ok) return;
-    }
-    setError(null);
-    void startGenerate();
-  };
+    },
+    hasWork: () => userEdges.length > 0,
+    setError,
+  });
 
   return {
     startGenerate,
