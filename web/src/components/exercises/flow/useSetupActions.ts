@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { takeScenarioHandoff, type ScenarioHandoff } from "@/lib/topics/scenario-handoff";
 
 /**
@@ -21,6 +22,7 @@ export function useSetupActions<Args extends unknown[]>(opts: {
   setError: (error: string | null) => void;
 }) {
   const { generateNow, oneAtATime, resumeId, initialDomain, autoGenerate } = opts;
+  const confirm = useConfirm();
 
   const startGenerate = useCallback(
     (...args: Args) => oneAtATime(() => generateNow(...args)),
@@ -57,12 +59,18 @@ export function useSetupActions<Args extends unknown[]>(opts: {
   }, [autoGenerate, autoGenerateReady, initialDomain, resumeId, startGenerate]);
 
   const regenerate = () => {
-    if (opts.hasWork()) {
-      const ok = window.confirm("Discard current work and regenerate?");
-      if (!ok) return;
-    }
-    opts.setError(null);
-    void (startGenerate as () => Promise<void>)();
+    void (async () => {
+      if (opts.hasWork()) {
+        const ok = await confirm({
+          title: "Discard current work and regenerate?",
+          confirmLabel: "Regenerate",
+          destructive: true,
+        });
+        if (!ok) return;
+      }
+      opts.setError(null);
+      void (startGenerate as () => Promise<void>)();
+    })();
   };
 
   return {

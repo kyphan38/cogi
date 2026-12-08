@@ -17,11 +17,13 @@ const EXIT_MS = 200;
 export function ModalShell({
   onClose,
   labelledBy,
+  role = "dialog",
   panelClassName,
   children,
 }: {
   onClose: () => void;
   labelledBy?: string;
+  role?: "dialog" | "alertdialog";
   /** Width, padding, border and background of the panel. */
   panelClassName?: string;
   children: ReactNode;
@@ -71,7 +73,7 @@ export function ModalShell({
       }}
     >
       <div
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}
         className={cn(

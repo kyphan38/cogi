@@ -27,6 +27,7 @@ import { HomeExplore } from "@/components/dashboard/HomeExplore";
 import { UseCheckRow } from "@/components/dashboard/UseCheckRow";
 import { ForecastsDue } from "@/components/dashboard/ForecastsDue";
 import { DISCARD_BUTTON_CLASS } from "@/components/dashboard/discard-button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 
 /** How many unfinished exercises the page lists. */
 const HOME_LIST_SIZE = 5;
@@ -46,6 +47,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "nu
  * History.
  */
 export function HomeContent() {
+  const confirm = useConfirm();
   const [completed, setCompleted] = useState<Exercise[] | null>(null);
   const [incomplete, setIncomplete] = useState<Exercise[]>([]);
   const [termsDue, setTermsDue] = useState(0);
@@ -76,7 +78,15 @@ export function HomeContent() {
     e.preventDefault();
     e.stopPropagation();
     // A stray tap on a phone should not lose work.
-    if (!window.confirm("Discard this unfinished exercise? This cannot be undone.")) return;
+    if (
+      !(await confirm({
+        title: "Discard this unfinished exercise? This cannot be undone.",
+        confirmLabel: "Discard",
+        destructive: true,
+      }))
+    ) {
+      return;
+    }
     setIncomplete((prev) => prev.filter((ex) => ex.id !== id));
     try {
       await deleteExercise(id);

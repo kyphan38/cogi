@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { deleteExercise, listIncompleteExercises } from "@/lib/db/exercises";
 import type { Exercise } from "@/lib/types/exercise";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ const sameTopic = (a: string, b: string) => a.trim().toLowerCase() === b.trim().
  * not fill up with copies).
  */
 export function UnfinishedTopicNotice({ type, domain }: { type: string; domain: string }) {
+  const confirm = useConfirm();
   const [row, setRow] = useState<Exercise | null>(null);
   // Set once a new exercise starts here (see rememberExerciseInUrl): the choice is made.
   const started = useSearchParams().has("resumeId");
@@ -36,7 +38,15 @@ export function UnfinishedTopicNotice({ type, domain }: { type: string; domain: 
   if (!row || started) return null;
 
   const startOver = async () => {
-    if (!window.confirm("Discard the unfinished exercise and start over? This cannot be undone.")) return;
+    if (
+      !(await confirm({
+        title: "Discard this unfinished exercise and start over?",
+        confirmLabel: "Discard",
+        destructive: true,
+      }))
+    ) {
+      return;
+    }
     setRow(null);
     await deleteExercise(row.id).catch(() => {});
   };

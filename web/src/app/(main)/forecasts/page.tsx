@@ -8,6 +8,7 @@ import { useForecasts } from "@/components/forecasts/useForecasts";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Section, WORD_LINK } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -86,6 +87,7 @@ function NewForecast({ onAdd }: { onAdd: (input: { question: string; probability
 
 /** Forecast journal: real events, a chance and a day; scored when the day comes. */
 export default function ForecastsPage() {
+  const confirm = useConfirm();
   const { forecasts, error, add, resolve, remove } = useForecasts();
   const today = localDay(new Date());
   const due = forecasts ? dueForecasts(forecasts, today) : [];
@@ -127,7 +129,17 @@ export default function ForecastsPage() {
                   type="button"
                   className={`${WORD_LINK} shrink-0 opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 [@media(hover:none)]:opacity-100`}
                   onClick={() => {
-                    if (window.confirm("Delete this forecast?")) remove(f.id);
+                    void (async () => {
+                      if (
+                        await confirm({
+                          title: "Delete this forecast?",
+                          confirmLabel: "Delete",
+                          destructive: true,
+                        })
+                      ) {
+                        remove(f.id);
+                      }
+                    })();
                   }}
                 >
                   delete

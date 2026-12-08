@@ -9,6 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { Button } from "@/components/ui/button";
+import { useConfirm, useConfirmChoice } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +37,8 @@ import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 const THEMES: readonly Theme[] = ["system", "light", "dark"];
 
 export default function SettingsPage() {
+  const confirm = useConfirm();
+  const confirmChoice = useConfirmChoice();
   const [ctx, setCtx] = useState("");
   const [serverCtx, setServerCtx] = useState("");
   const [ctxLoaded, setCtxLoaded] = useState(false);
@@ -138,16 +141,20 @@ export default function SettingsPage() {
     void (async () => {
       try {
         const text = await file.text();
-        const merge = window.confirm(
-          "Import mode: OK = merge rows by id into Firebase (recommended). Cancel = replace all matching Firestore collections for this account from the file (destructive).",
-        )
-          ? "merge"
-          : "replace";
+        const choice = await confirmChoice({
+          title: "Import backup: merge into existing data (recommended) or replace it?",
+          confirmLabel: "Merge",
+          secondaryLabel: "Replace",
+        });
+        if (choice === "cancel") return;
+        const merge = choice === "confirm" ? "merge" : "replace";
         if (
           merge === "replace" &&
-          !window.confirm(
-            "This will DELETE your existing exercise data in Firebase for this account, then replace it from the file. Continue?",
-          )
+          !(await confirm({
+            title: "Delete existing exercise data and replace it from the file?",
+            confirmLabel: "Replace",
+            destructive: true,
+          }))
         ) {
           return;
         }

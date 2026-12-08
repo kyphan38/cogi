@@ -4,6 +4,7 @@ import { InlineSpinner } from "@/components/ui/inline-spinner";
 import { HighlightTag } from "@/components/exercises/HighlightTag";
 import { ConfidenceSlider } from "@/components/shared/ConfidenceSlider";
 import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ui/confirm-dialog";
 import { putExercise } from "@/lib/db/exercises";
 import { PerspectiveLoadingCard } from "@/components/shared/PerspectiveLoadingCard";
 import {
@@ -27,6 +28,7 @@ export function HighlightStep({
   s: AnalyticalFlowState;
   exercise: NonNullable<AnalyticalFlowState["exercise"]>;
 }) {
+  const confirm = useConfirm();
   const {
     highlights,
     setHighlights,
@@ -198,25 +200,28 @@ export function HighlightStep({
             <Button
               type="button"
               onClick={() => {
-                setError(null);
-                if (highlights.length < 1) {
-                  if (exercise.isGeopolitics) {
-                    setError("Add at least one highlight.");
-                    return;
+                void (async () => {
+                  setError(null);
+                  if (highlights.length < 1) {
+                    if (exercise.isGeopolitics) {
+                      setError("Add at least one highlight.");
+                      return;
+                    }
+                    // A passage can be sound; saying so is a valid answer.
+                    if (
+                      !(await confirm({
+                        title: "No problems highlighted. Get feedback anyway?",
+                        confirmLabel: "Get feedback",
+                      }))
+                    ) {
+                      return;
+                    }
                   }
-                  // A passage can be sound; saying so is a valid answer.
-                  if (
-                    !window.confirm(
-                      "You found no problems in this passage. Get feedback anyway?",
-                    )
-                  ) {
-                    return;
-                  }
-                }
-                const updated = { ...exercise, userHighlights: highlights };
-                setExercise(updated);
-                if (exercise.isGeopolitics) advance(2, updated);
-                else void submitHighlightsAndConfidence(updated);
+                  const updated = { ...exercise, userHighlights: highlights };
+                  setExercise(updated);
+                  if (exercise.isGeopolitics) advance(2, updated);
+                  else void submitHighlightsAndConfidence(updated);
+                })();
               }}
               disabled={loading}
             >
