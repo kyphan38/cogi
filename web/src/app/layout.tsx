@@ -4,6 +4,7 @@ import ServiceWorkerRegistrar from "@/components/ServiceWorkerRegistrar";
 import { ErrorReporter } from "@/shared/errors/reportErrors";
 import { BG_DARK, BG_LIGHT, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
+import "./motion.css";
 
 export const metadata: Metadata = {
   title: "cogi",
