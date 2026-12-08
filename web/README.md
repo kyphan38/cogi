@@ -82,7 +82,7 @@ If you see `failed-precondition` with index hint URL in browser console, follow 
 ## Motion
 
 Short, opacity/transform only, following `ws/app/DESIGN.md` "Motion". Plan:
-`../PLAN-motion.md`. Classes live in the Motion block at the end of
+`../docs/plans/done/PLAN-motion.md`. Classes live in the Motion block at the end of
 `src/app/globals.css` (`fade-in`, `fade-out`, `rise`, `pop`, `breathe`, plus
 the older `toast-cogi-*`, `cogi-modal-*` and `cogi-main-route-enter`, now on
 `--ease-soft`). The last block there turns every animation and transition off

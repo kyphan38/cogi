@@ -18,7 +18,8 @@
       "name": "pwa",
       "files": [
         "sw.ts",
-        "ServiceWorkerRegistrar.tsx"
+        "ServiceWorkerRegistrar.tsx",
+        "public/sw-core.js"
       ]
     },
     "errors",

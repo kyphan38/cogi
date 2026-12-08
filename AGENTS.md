@@ -46,6 +46,9 @@ page), update its Handbook entry **in the same change**:
 ## UI copy: as little as possible
 - In-app guide pages are the exception to minimal UI copy (the Handbook).
 
+## Local emulator (no real Google sign-in)
+- In `web/`: `npm run emu` (Auth + Firestore emulators, project `demo-cogi`, data in `.emulator-data`, needs Java 21: `PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH`), then `npm run dev:emu` and tap Continue with Google: it signs in as `dev@cogi.test` with no popup. `npm run seed` adds sample saved topics. AI routes still call Gemini with the real key. The switch is `web/src/lib/emulator.ts`: off in production builds and on Vercel; `src/proxy.ts` accepts unsigned emulator tokens only then.
+
 ## Map
 - Types & exercise catalog: `web/src/lib/types/exercise.ts`, `web/src/lib/exercise/`.
 - Exercise UI flows: `web/src/components/exercises/<type>/` (analytical, systems, evaluative, judgment, strategy, reframe, calibration, tricky, humor).
