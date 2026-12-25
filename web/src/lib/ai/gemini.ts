@@ -34,8 +34,8 @@ const DEFAULTS: Record<GeminiModel, { model: string; thinking: Level | "default"
   fast: { model: "gemini-3.8-flash", thinking: "low" },
   // Medium timed out on creation (25 s budget); low did not.
   create: { model: "gemini-4-hydrogen", thinking: "low" },
-  // Low put one wrong label on coaching cards; medium did not.
-  thinking: { model: "gemini-4-hydrogen", thinking: "medium" },
+  // Helium low matched hydrogen medium in evals (2026-12-25), 2-3x faster at half the cost.
+  thinking: { model: "gemini-helium", thinking: "low" },
 };
 
 /** Env overrides (GEMINI_MODEL_FAST, GEMINI_THINKING_FAST, ...), read per call. */
