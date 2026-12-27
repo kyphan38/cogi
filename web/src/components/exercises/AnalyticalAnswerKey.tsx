@@ -104,7 +104,7 @@ export function AnalyticalAnswerKey({
 
         <div>
           <p className="text-muted-foreground mb-2 text-meta">
-            Numbers mark planned issues, letters mark traps. Shaded text is what you highlighted.
+            Bold + number: planned issue. Italic + letter: trap. Shaded: yours.
           </p>
           <div
             data-testid="answer-key-passage"

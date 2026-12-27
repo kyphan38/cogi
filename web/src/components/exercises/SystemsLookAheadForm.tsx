@@ -24,7 +24,7 @@ export function SystemsLookAheadForm({
     <div className="space-y-4 border-t pt-3" data-testid="look-ahead">
       <p className="text-body font-medium text-foreground">Look ahead</p>
       <div className="space-y-2">
-        <p className="text-body">Which loop drives this situation?</p>
+        <p className="text-body">Which loop drives this situation? (optional)</p>
         {loops.length === 0 ? (
           <p className="text-body text-muted-foreground">
             Your map has no loop yet. You can go back and look for one, or answer below without it.
@@ -50,6 +50,9 @@ export function SystemsLookAheadForm({
           </div>
         )}
       </div>
+      <p className="text-meta text-muted-foreground">
+        Both answers below are required.
+      </p>
       <div className="space-y-1">
         <Label htmlFor="look-ahead-forecast">If nothing changes, what happens in 5 years?</Label>
         <Textarea

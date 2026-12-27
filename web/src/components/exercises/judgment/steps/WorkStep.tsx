@@ -105,7 +105,12 @@ export function WorkStep({
                     />
                     {picked != null ? (
                       <>
-                        <p className="text-body">{q.explanation}</p>
+                        <p className="border-t border-border pt-3 text-body">
+                          <span className="font-medium">
+                            {picked === q.answerIndex ? "Right. " : "Not quite. "}
+                          </span>
+                          {q.explanation}
+                        </p>
                         <Button
                           type="button"
                           onClick={() => {
@@ -207,7 +212,8 @@ export function WorkStep({
             </div>
             <div className="grid gap-2">
               <Label htmlFor="judgment-why">
-                Why is your first choice the best? (one or two sentences)
+                Why is your first choice the best? (
+                {cfg.lensMode === "one-by-one" ? "optional" : "required"})
               </Label>
               <Textarea
                 id="judgment-why"

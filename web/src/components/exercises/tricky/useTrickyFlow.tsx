@@ -21,6 +21,8 @@ import { FlowStep, FEEDBACK_STEP, PART_LABELS } from "@/components/exercises/tri
 
 /** A written answer shorter than this is not an answer yet. */
 export const MIN_ANSWER_CHARS = 15;
+/** Custom situation shorter than this lacks enough context to generate. */
+export const MIN_SITUATION_CHARS = 40;
 
 /** State, effects and actions of the Tricky questions flow; the steps only render. */
 export function useTrickyFlow({
@@ -156,8 +158,8 @@ export function useTrickyFlow({
   const generateNow = async () => {
     setError(null);
     setNeedsSupport(false);
-    if (source === "custom_scenario" && ownSituation.trim().length < 40) {
-      setError("Describe the moment in a few sentences (at least 40 characters).");
+    if (source === "custom_scenario" && ownSituation.trim().length < MIN_SITUATION_CHARS) {
+      setError(`Describe the moment in a few sentences (at least ${MIN_SITUATION_CHARS} characters).`);
       return;
     }
     if (!asker.trim()) {

@@ -50,6 +50,9 @@ export function CascadeStep({
           <p className="text-body font-medium">
             {exercise.secondShockEvent!.description}
           </p>
+          <p className="text-muted-foreground text-meta">
+            Tap a node to mark it: direct, indirect, or not affected.
+          </p>
           <SystemsFlowCanvas
             nodes={exercise.nodes}
             userEdges={userEdges}
@@ -86,8 +89,14 @@ export function CascadeStep({
                       <span className="font-medium">
                         {node?.label ?? hint.nodeId}
                       </span>
-                      {" - "}your rank: {userRank ?? "-"}, model rank:{" "}
-                      {hint.criticalityRank}
+                      {" - "}
+                      <span className="font-medium text-foreground">
+                        Model #{hint.criticalityRank}
+                      </span>
+                      {" · "}
+                      <span className="text-meta text-muted-foreground">
+                        You #{userRank ?? "-"}
+                      </span>
                       {match ? (
                         <span className="font-medium">{" · match"}</span>
                       ) : null}

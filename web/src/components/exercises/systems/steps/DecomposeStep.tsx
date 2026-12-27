@@ -45,16 +45,16 @@ export function DecomposeStep({
           <p className="text-body leading-relaxed">{exercise.scenario}</p>
           {decomposePhase === "input" ? (
             <div className="space-y-3">
-              <p
-                className="text-muted-foreground text-body"
-                data-testid="decompose-hint"
-              >
-                Pick the 6 factors that matter most.
-              </p>
               {exLevel.componentCandidates &&
               exercise.componentCandidates &&
               exercise.componentCandidates.length > 0 ? (
                 <div className="space-y-2">
+                  <p
+                    className="text-muted-foreground text-body"
+                    data-testid="decompose-hint"
+                  >
+                    Pick the 6 factors that matter most.
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {exercise.componentCandidates.map((c) => {
                       const selected = userProposedComponents.includes(c);
@@ -63,6 +63,7 @@ export function DecomposeStep({
                           key={c}
                           type="button"
                           aria-pressed={selected}
+                          disabled={!selected && userProposedComponents.length >= 6}
                           onClick={() =>
                             setUserProposedComponents((prev) => {
                               if (prev.includes(c))
@@ -72,7 +73,7 @@ export function DecomposeStep({
                             })
                           }
                           className={cn(
-                            "rounded-md border px-3 py-1.5 text-body transition-colors",
+                            "rounded-md border px-3 py-1.5 text-body transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                             selected
                               ? "border-primary bg-primary text-primary-foreground"
                               : "hover:bg-accent",
@@ -83,30 +84,45 @@ export function DecomposeStep({
                       );
                     })}
                   </div>
-                  <p className="text-muted-foreground text-meta">
+                  <p className="text-muted-foreground text-meta tabular-nums">
                     {userProposedComponents.length}/6 selected
                   </p>
                 </div>
               ) : (
-                <div className="grid gap-2">
-                  {Array.from(
-                    { length: 6 },
-                    (_, i) => userProposedComponents[i] ?? "",
-                  ).map((v, i) => (
-                    <Input
-                      key={i}
-                      value={v}
-                      maxLength={30}
-                      placeholder={`Component ${i + 1}`}
-                      onChange={(e) =>
-                        setUserProposedComponents((prev) => {
-                          const next = [...prev];
-                          next[i] = e.target.value;
-                          return next;
-                        })
-                      }
-                    />
-                  ))}
+                <div className="space-y-2">
+                  <p
+                    className="text-muted-foreground text-body"
+                    data-testid="decompose-hint"
+                  >
+                    Name 6 factors that matter most (max 30 chars each).
+                  </p>
+                  <div className="grid gap-2">
+                    {Array.from(
+                      { length: 6 },
+                      (_, i) => userProposedComponents[i] ?? "",
+                    ).map((v, i) => (
+                      <Input
+                        key={i}
+                        value={v}
+                        maxLength={30}
+                        placeholder={`Component ${i + 1}`}
+                        onChange={(e) =>
+                          setUserProposedComponents((prev) => {
+                            const next = [...prev];
+                            next[i] = e.target.value;
+                            return next;
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                  <p className="text-muted-foreground text-meta tabular-nums">
+                    {
+                      userProposedComponents.filter((s) => s.trim().length > 0)
+                        .length
+                    }
+                    /6 filled
+                  </p>
                 </div>
               )}
               <div className="flex gap-2">

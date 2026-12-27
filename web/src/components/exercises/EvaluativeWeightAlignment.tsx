@@ -22,7 +22,7 @@ export function EvaluativeWeightAlignment({
               <th className="border p-2 text-left">Criterion</th>
               <th className="border p-2 text-center">Your weight</th>
               <th className="border p-2 text-center">Actor model</th>
-              <th className="border p-2 text-center">Δ</th>
+              <th className="border p-2 text-center">Diff</th>
             </tr>
           </thead>
           <tbody>
@@ -39,8 +39,8 @@ export function EvaluativeWeightAlignment({
                   <td className="border p-2 text-center">{user}</td>
                   <td className="border p-2 text-center">{ai}</td>
                   <td
-                    className={`border p-2 text-center font-medium ${
-                      delta < 0 ? "text-faint" : ""
+                    className={`border p-2 text-center font-medium tabular-nums ${
+                      delta === 0 ? "text-faint" : "text-foreground"
                     }`}
                   >
                     {delta > 0 ? `+${delta}` : delta}

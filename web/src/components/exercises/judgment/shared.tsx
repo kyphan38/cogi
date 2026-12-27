@@ -35,31 +35,48 @@ export function ChoiceButtons({
     <div className="grid gap-2" role="radiogroup" aria-label={label}>
       {order.map((oi) => {
         const isPicked = picked === oi;
-        const showAnswer = reveal && picked != null && oi === answer;
+        const revealed = reveal && picked != null;
+        const showAnswer = revealed && oi === answer;
+        const wrongPick = revealed && isPicked && oi !== answer;
         return (
           <button
             key={oi}
             type="button"
             role="radio"
             aria-checked={isPicked}
-            disabled={reveal && picked != null}
+            disabled={revealed}
             onClick={() => onPick(oi)}
             className={cn(
               "flex items-start gap-2 rounded-lg border px-3 py-2.5 text-left text-body disabled:cursor-default",
-              showAnswer || (!reveal && isPicked)
-                ? "border-foreground bg-muted"
+              revealed
+                ? showAnswer
+                  ? "border-foreground bg-muted font-medium"
+                  : wrongPick
+                    ? "border-border text-muted-foreground"
+                    : "border-border text-muted-foreground"
                 : isPicked
-                  ? "border-foreground/40"
+                  ? "border-foreground bg-muted"
                   : "border-border hover:bg-muted",
             )}
           >
             {showAnswer ? (
               <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
             ) : null}
-            {reveal && isPicked && oi !== answer ? (
+            {wrongPick ? (
               <X className="mt-0.5 size-4 shrink-0" aria-hidden />
             ) : null}
-            <span>{options[oi]}</span>
+            <span className={cn("min-w-0 flex-1", wrongPick && "line-through")}>
+              {options[oi]}
+            </span>
+            {showAnswer ? (
+              <span className="text-meta text-muted-foreground ml-auto shrink-0 font-normal">
+                Right
+              </span>
+            ) : wrongPick ? (
+              <span className="text-meta text-muted-foreground ml-auto shrink-0 font-normal">
+                Your pick
+              </span>
+            ) : null}
           </button>
         );
       })}

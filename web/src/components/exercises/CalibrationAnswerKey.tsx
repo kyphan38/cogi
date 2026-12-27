@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Coaching, CoachingFooter, Row, Section, Stat } from "@/components/shared/AnswerKeyParts";
+import { YoursLine } from "@/components/shared/ClarityParts";
 import { TakeWithYouCards } from "@/components/shared/TakeWithYouCards";
 import { CALIBRATION_IDEA_GUIDE, CALIBRATION_IDEA_NAMES } from "@/lib/exercise/calibration-idea-guide";
 import { pickCalibrationCards } from "@/lib/exercise/calibration-idea-cards";
@@ -97,31 +98,41 @@ export function CalibrationAnswerKey({
                   marker={String(i + 1)}
                   status={o.correct ? "right" : "wrong"}
                   heading={item.seenBefore ? `${item.question} (seen before)` : item.question}
-                  aside={a.choice != null ? `You: ${item.options[a.choice]} · ${a.confidence}% sure` : "Not answered"}
+                  aside={a.choice == null ? "Not answered" : o.correct ? "Right" : "Not quite"}
                 >
                   <p>
                     <span className="text-foreground font-medium">Answer: </span>
                     {item.options[item.answerIndex]}
                   </p>
+                  <YoursLine wrong={!o.correct}>
+                    {a.choice != null ? `${item.options[a.choice]} · ${a.confidence}% sure` : "Not answered"}
+                  </YoursLine>
                   <Coaching item={coach} fallback={item.explanation} />
                   <p className="text-muted-foreground text-meta">Source: {item.source}</p>
                 </Row>
               );
             }
             if (item.kind === "interval") {
+              const fmtUnit = (v: number) =>
+                item.unit === "$" ? `$${fmt(v)}` : `${fmt(v)} ${item.unit}`;
               return (
                 <Row
                   key={item.id}
                   marker={String(i + 1)}
                   status={o.correct ? "right" : "wrong"}
                   heading={item.seenBefore ? `${item.question} (seen before)` : item.question}
-                  aside={a.low != null && a.high != null ? `You: ${fmt(Math.min(a.low, a.high))} to ${fmt(Math.max(a.low, a.high))}` : "Not answered"}
+                  aside={a.low == null || a.high == null ? "Not answered" : o.correct ? "Right" : "Not quite"}
                 >
                   <p>
                     <span className="text-foreground font-medium">Answer: </span>
-                    {item.unit === "$" ? `$${fmt(item.answer)}` : `${fmt(item.answer)} ${item.unit}`}
+                    {fmtUnit(item.answer)}
                     {o.correct ? " - inside your range." : o.missed === "too-low" ? " - your range was too low." : " - your range was too high."}
                   </p>
+                  <YoursLine wrong={!o.correct}>
+                    {a.low != null && a.high != null
+                      ? `${fmtUnit(Math.min(a.low, a.high))} to ${fmtUnit(Math.max(a.low, a.high))}`
+                      : "Not answered"}
+                  </YoursLine>
                   {o.veryWide ? (
                     <p className="text-muted-foreground">Very wide: the high end is more than 10 times the low end.</p>
                   ) : null}
@@ -136,12 +147,15 @@ export function CalibrationAnswerKey({
                 marker={String(i + 1)}
                 status={o.correct ? "right" : "wrong"}
                 heading={`Base rate: ${item.question}`}
-                aside={a.estimate != null ? `You: ${fmt(a.estimate)}%` : "Not answered"}
+                aside={a.estimate == null ? "Not answered" : o.correct ? "Close" : "Off"}
               >
                 <p className="text-muted-foreground">{item.story}</p>
                 <p>
                   <span className="text-foreground font-medium">Answer: </span>about {item.answer}%
                 </p>
+                <YoursLine wrong={!o.correct}>
+                  {a.estimate != null ? `${fmt(a.estimate)}%` : "Not answered"}
+                </YoursLine>
                 <p>{item.explanation}</p>
                 <Coaching item={coach} fallback="" />
               </Row>

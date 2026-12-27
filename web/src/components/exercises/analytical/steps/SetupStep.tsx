@@ -112,15 +112,21 @@ export function SetupStep({ s }: { s: AnalyticalFlowState }) {
               <Textarea
                 id="custom-scenario"
                 rows={6}
+                maxLength={3000}
                 value={customScenarioText}
                 onChange={(e) => setCustomScenarioText(e.target.value)}
                 placeholder="Paste context, stakeholders, and the tension you want to practice..."
                 className="min-h-[5rem]"
               />
-              <p className="text-muted-foreground text-meta">
-                Optional domain above steers tone/register; the scenario drives
-                content.
-              </p>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-meta text-muted-foreground">
+                <p>
+                  Optional domain above steers tone/register; the scenario drives
+                  content.
+                </p>
+                <span className="tabular-nums">
+                  {customScenarioText.length.toLocaleString()}/3,000
+                </span>
+              </div>
             </div>
           ) : null}
           {mode === "real_data" ? (

@@ -97,6 +97,7 @@ export function useCalibrationFlow({
   /** What is typed in number boxes, so "1." or "1,2" stays while typing. */
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [openTips, setOpenTips] = useState<Record<string, boolean>>({});
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const setupLevel = CALIBRATION_LEVELS[level];
   const cfg = exercise ? CALIBRATION_LEVELS[exercise.level] : setupLevel;
@@ -168,6 +169,7 @@ export function useCalibrationFlow({
       setExercise(row);
       setDrafts({});
       setOpenTips({});
+      setSubmitAttempted(false);
       setPerspectiveStructured(null);
       setTakeaway("");
       setUsePlan("");
@@ -226,11 +228,13 @@ export function useCalibrationFlow({
       (it) => !isAnswered(it, answers[it.id]),
     ).length;
     if (missing > 0) {
+      setSubmitAttempted(true);
       setError(
         `Answer every question first (${missing} left). A guess is fine: just say how sure you are.`,
       );
       return;
     }
+    setSubmitAttempted(false);
     setLoading(true);
     pendingSave.flush();
     try {
@@ -323,11 +327,20 @@ export function useCalibrationFlow({
               · Seen before, not counted in your History chart
             </span>
           ) : null}
+          {submitAttempted && !isAnswered(item, a) ? (
+            <span className="font-medium text-foreground">
+              {" "}
+              ·{" "}
+              {item.kind === "binary" && a?.choice != null && a?.confidence == null
+                ? "Pick how sure"
+                : "Unanswered"}
+            </span>
+          ) : null}
         </p>
         {item.kind === "baserate" ? (
           <p className="text-body leading-relaxed">{item.story}</p>
         ) : null}
-        <p className="text-body font-medium text-foreground">{item.question}</p>
+        <p className="text-lead font-medium text-foreground">{item.question}</p>
 
         {item.kind === "binary" ? (
           <>

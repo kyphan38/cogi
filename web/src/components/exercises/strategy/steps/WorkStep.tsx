@@ -143,11 +143,13 @@ export function WorkStep({
                             }
                             className={cn(
                               "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-body disabled:cursor-default",
-                              showRight
-                                ? "border-foreground bg-muted"
-                                : picked
-                                  ? "border-foreground/40"
-                                  : "border-border hover:bg-muted",
+                              given != null
+                                ? showRight
+                                  ? "border-foreground bg-muted font-medium"
+                                  : picked
+                                    ? "border-border text-muted-foreground"
+                                    : "border-border text-muted-foreground"
+                                : "border-border hover:bg-muted",
                             )}
                           >
                             {showRight ? (
@@ -156,7 +158,13 @@ export function WorkStep({
                             {picked && !showRight ? (
                               <X className="size-4 shrink-0" aria-hidden />
                             ) : null}
-                            <span>{c.label}</span>
+                            <span
+                              className={cn(
+                                picked && !showRight && "line-through",
+                              )}
+                            >
+                              {c.label}
+                            </span>
                           </button>
                         );
                       })}
@@ -164,7 +172,7 @@ export function WorkStep({
                     {given != null ? (
                       <>
                         <p
-                          className="text-body"
+                          className="border-t border-border pt-3 text-body"
                           data-testid="best-reply-feedback"
                         >
                           <span className="font-medium">
@@ -192,11 +200,15 @@ export function WorkStep({
             ) : (
               <div className="space-y-3" data-testid="rank-outcomes">
                 <OutcomeStories game={exercise} />
-                <p className="text-body font-medium text-foreground">
-                  {rankPlayer === "A" ? "1 of 2" : "2 of 2"} · How good is each
-                  outcome for {rankPlayer === "A" ? A.name : B.name}? Best at
-                  the top.
-                </p>
+                <div className="space-y-1">
+                  <p className="text-meta text-muted-foreground">
+                    {rankPlayer === "A" ? "1 of 2" : "2 of 2"} · Rank outcomes
+                  </p>
+                  <p className="text-lead font-medium text-foreground">
+                    How good is each outcome for{" "}
+                    {rankPlayer === "A" ? A.name : B.name}? Best at the top.
+                  </p>
+                </div>
                 <RankList
                   items={exercise.cells.map((c) => {
                     const key = cellKey(c.a, c.b);
@@ -325,7 +337,7 @@ export function WorkStep({
 
             <div className="grid gap-2">
               <Label htmlFor="strategy-why">
-                Why do they end up there? (one or two sentences)
+                Why do they end up there? (optional)
               </Label>
               <Textarea
                 id="strategy-why"
@@ -340,6 +352,16 @@ export function WorkStep({
               label="How sure are you about the outcome?"
             />
             {loading ? <PerspectiveLoadingCard /> : null}
+            {answers.prediction.length === 0 ? (
+              <p className="text-meta text-muted-foreground">
+                Pick at least 1 predicted outcome.
+              </p>
+            ) : cfg.extraQuestions &&
+              (!answers.dominant?.A || !answers.dominant?.B) ? (
+              <p className="text-meta text-muted-foreground">
+                Answer both dominant-choice questions.
+              </p>
+            ) : null}
             <div className="flex gap-2">
               <Button
                 type="button"

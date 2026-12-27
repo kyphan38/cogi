@@ -1,5 +1,6 @@
 "use client";
 
+import { MinCounter } from "@/components/shared/ClarityParts";
 import {
   ExerciseStepCard,
   EXERCISE_STEP_META_BADGE,
@@ -173,7 +174,7 @@ export function WorkStep({
                   <>
                     <div className="grid gap-2">
                       <Label htmlFor="reframe-for">
-                        What facts support this thought?
+                        What facts support this thought? (required)
                       </Label>
                       <Textarea
                         id="reframe-for"
@@ -184,7 +185,7 @@ export function WorkStep({
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="reframe-against">
-                        What facts do not fit it?
+                        What facts do not fit it? (required)
                       </Label>
                       <Textarea
                         id="reframe-against"
@@ -207,6 +208,10 @@ export function WorkStep({
                     value={exercise.balancedThought ?? ""}
                     onChange={(e) => save({ balancedThought: e.target.value })}
                     placeholder="What is a fairer way to say it to yourself?"
+                  />
+                  <MinCounter
+                    count={(exercise.balancedThought ?? "").trim().length}
+                    min={10}
                   />
                 </div>
               </>

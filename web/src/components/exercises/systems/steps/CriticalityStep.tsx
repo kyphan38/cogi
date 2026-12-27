@@ -67,7 +67,9 @@ export function CriticalityStep({
                 <Input
                   type="number"
                   min={1}
-                  max={6}
+                  max={exercise.nodes.length}
+                  placeholder={`1-${exercise.nodes.length}`}
+                  aria-label={`Rank for ${n.label}`}
                   className="w-16"
                   value={userCriticalityRanking[n.id] ?? ""}
                   onChange={(e) => {
@@ -88,6 +90,31 @@ export function CriticalityStep({
               </div>
             ))}
           </div>
+          {(() => {
+            const total = exercise.nodes.length;
+            const entered = exercise.nodes
+              .map((n) => userCriticalityRanking[n.id])
+              .filter(
+                (r): r is number =>
+                  typeof r === "number" &&
+                  Number.isInteger(r) &&
+                  r >= 1 &&
+                  r <= total,
+              );
+            const hasDup = new Set(entered).size !== entered.length;
+            return (
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-meta">
+                <span className="text-muted-foreground tabular-nums">
+                  {new Set(entered).size} of {total} ranked
+                </span>
+                {hasDup ? (
+                  <span className="font-medium text-foreground">
+                    Each rank can be used only once.
+                  </span>
+                ) : null}
+              </div>
+            );
+          })()}
           <div className="flex gap-2">
             <Button
               type="button"
@@ -108,6 +135,7 @@ export function CriticalityStep({
               type="button"
               onClick={() => {
                 setError(null);
+                const total = exercise.nodes.length;
                 const ranks = exercise.nodes.map(
                   (n) => userCriticalityRanking[n.id],
                 );
@@ -117,11 +145,11 @@ export function CriticalityStep({
                       typeof r === "number" &&
                       Number.isInteger(r) &&
                       r >= 1 &&
-                      r <= 6,
-                  ) && new Set(ranks).size === 6;
+                      r <= total,
+                  ) && new Set(ranks).size === total;
                 if (!valid) {
                   setError(
-                    "Rank all 6 nodes 1-6, using each rank exactly once.",
+                    `Rank all ${total} nodes 1-${total}, using each rank exactly once.`,
                   );
                   return;
                 }

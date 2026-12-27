@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Row, Section, Stat, type Status } from "@/components/shared/AnswerKeyParts";
+import { YoursLine } from "@/components/shared/ClarityParts";
 import type { TrickyExerciseRow } from "@/lib/types/exercise";
 import { trickyStepCounts, type TrickyResult } from "@/lib/exercise/tricky-score";
 import { TRICKY_STEP_INFO, TRICKY_STEPS } from "@/lib/exercise/tricky-levels";
@@ -69,30 +70,41 @@ export function TrickyAnswerKey({
                   ? "partly"
                   : "wrong";
             const yours = write ? exercise.answers?.[i]?.trim() : row?.picked != null ? r.options[row.picked]?.text : "";
+            const missedSteps =
+              write && row?.steps
+                ? TRICKY_STEPS.filter((s) => !row.steps?.[s]).map((s) => TRICKY_STEP_INFO[s].name)
+                : [];
             return (
               <Row key={i} status={status} heading={`${exercise.asker}: ${r.question}`} aside={write ? `${used}/4 steps` : row?.quality ? QUALITY_LABEL[row.quality] : undefined}>
-                <p>
-                  <span className="font-medium text-foreground">The trap: </span>
-                  {r.trap}. {r.trapWhy}
-                </p>
-                {yours ? <p className="text-muted-foreground">You: {yours}</p> : null}
-                {row?.strong ? (
-                  <p>
-                    <span className="font-medium text-foreground">Works: </span>
-                    {row.strong}
-                  </p>
-                ) : null}
-                {row?.missing ? (
-                  <p>
-                    <span className="font-medium text-foreground">Add: </span>
-                    {row.missing}
-                  </p>
-                ) : null}
-                <p>
-                  <span className="font-medium text-foreground">{write ? "Stronger: " : "Best answer: "}</span>
+                <p className="text-body text-foreground">
+                  <span className="font-medium">{write ? "Stronger: " : "Best answer: "}</span>
                   {write ? (row?.better ?? best?.text) : best?.text}
                 </p>
-                {!write && best ? <p className="text-muted-foreground">{best.why}</p> : null}
+                {yours ? <YoursLine wrong={row?.quality === "poor"}>{yours}</YoursLine> : null}
+                {missedSteps.length > 0 ? (
+                  <p className="text-meta text-muted-foreground">
+                    Missed steps: {missedSteps.join(", ")}
+                  </p>
+                ) : null}
+                <div className="space-y-1 border-t border-border pt-3">
+                  <p>
+                    <span className="font-medium text-foreground">The trap: </span>
+                    {r.trap}. {r.trapWhy}
+                  </p>
+                  {row?.strong ? (
+                    <p>
+                      <span className="font-medium text-foreground">Works: </span>
+                      {row.strong}
+                    </p>
+                  ) : null}
+                  {row?.missing ? (
+                    <p>
+                      <span className="font-medium text-foreground">Add: </span>
+                      {row.missing}
+                    </p>
+                  ) : null}
+                  {!write && best ? <p className="text-muted-foreground">{best.why}</p> : null}
+                </div>
               </Row>
             );
           })}

@@ -197,7 +197,13 @@ export function HighlightStep({
           </Button>
           {(walkPart == null || walkPart === "done") &&
           exercise.learnDone !== false ? (
-            <Button
+            <>
+              {exercise.isGeopolitics && highlights.length === 0 ? (
+                <p className="self-center text-meta text-muted-foreground">
+                  Tag at least 1 sentence.
+                </p>
+              ) : null}
+              <Button
               type="button"
               onClick={() => {
                 void (async () => {
@@ -231,6 +237,7 @@ export function HighlightStep({
                   ? "Loading…"
                   : "Get AI feedback"}
             </Button>
+            </>
           ) : null}
         </div>
       </ExerciseStepCard>

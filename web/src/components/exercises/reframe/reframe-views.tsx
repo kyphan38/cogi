@@ -168,7 +168,7 @@ export function buildReframeViews(s: ReframeViewsInput) {
       {ex.thoughts.map((t, i) => (
         <div key={t.id} className="space-y-2" data-testid="thought-question">
           <p className="text-muted-foreground text-meta">Thought {i + 1}</p>
-          <blockquote className="border-l-2 border-foreground pl-3 italic text-foreground">
+          <blockquote className="border-l-2 border-foreground pl-3 text-body italic text-foreground">
             {t.text}
           </blockquote>
           <TrapPicker

@@ -370,8 +370,22 @@ export function SystemsFlowCanvas({
       </ReactFlow>
     </div>
       {mode === "connect" && pickedId ? (
-        <p className="text-sm text-foreground" data-testid="link-picked">
-          From <span className="font-medium">{labelOf(pickedId)}</span>: now tap the part it affects.
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-meta" data-testid="link-picked">
+          <p className="text-foreground">
+            From <span className="font-medium">{labelOf(pickedId)}</span>: now tap the part it affects.
+          </p>
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground active:text-foreground"
+            onClick={() => setPickedId(null)}
+          >
+            Cancel
+          </button>
+        </div>
+      ) : null}
+      {mode === "connect" && userEdges.length >= maxEdges ? (
+        <p className="text-meta text-muted-foreground">
+          Limit reached ({maxEdges} links). Remove one to add another.
         </p>
       ) : null}
       {mode === "connect" && pair ? (

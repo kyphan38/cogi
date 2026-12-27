@@ -1,5 +1,6 @@
 "use client";
 
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { ExerciseStepCard } from "@/components/shared/ExerciseStepCard";
 import { GenerateButton } from "@/components/exercises/flow/SetupParts";
 import { LevelPicker } from "@/components/exercises/LevelPicker";
@@ -9,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { HUMOR_PLACES, HUMOR_LEVELS } from "@/lib/exercise/humor-levels";
-import type { HumorFlowState } from "@/components/exercises/humor/useHumorFlow";
+import { MIN_SITUATION_CHARS, type HumorFlowState } from "@/components/exercises/humor/useHumorFlow";
 
 export function SetupStep({ s }: { s: HumorFlowState }) {
   const { place, setPlace, context, setContext, source, setSource, ownSituation, setOwnSituation, level, loading, setupLevel, chooseLevel, generate } = s;
@@ -94,6 +95,7 @@ export function SetupStep({ s }: { s: HumorFlowState }) {
                 placeholder="Where you were, what happened, and what was said."
               />
               <p className="text-muted-foreground text-meta">Private. No real names.</p>
+              <MinCounter count={ownSituation.trim().length} min={MIN_SITUATION_CHARS} />
             </>
           ) : null}
         </div>

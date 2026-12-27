@@ -68,7 +68,14 @@ export function WorkStep({ s, exercise }: { s: TrickyFlowState; exercise: NonNul
                         label={r.question}
                         onPick={(oi) => pick(oi)}
                       />
-                      {picked != null ? <p className="text-body">{r.options[picked]?.why}</p> : null}
+                      {picked != null ? (
+                        <p className="border-t border-border pt-3 text-body">
+                          <span className="font-medium">
+                            {r.options[picked]?.quality === "best" ? "Right. " : "Not quite. "}
+                          </span>
+                          {r.options[picked]?.why}
+                        </p>
+                      ) : null}
                       {picked != null && !done ? (
                         <Button type="button" onClick={nextRound}>
                           {i < exercise.rounds.length - 1 ? "Next question" : "Done"}

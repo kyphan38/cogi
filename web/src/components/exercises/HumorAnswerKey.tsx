@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Row, Section, Stat, type Status } from "@/components/shared/AnswerKeyParts";
+import { YoursLine } from "@/components/shared/ClarityParts";
 import type { HumorExerciseRow } from "@/lib/types/exercise";
 import { humorStepCounts, type HumorResult } from "@/lib/exercise/humor-score";
 import { HUMOR_STEP_INFO, HUMOR_STEPS } from "@/lib/exercise/humor-levels";
@@ -69,6 +70,10 @@ export function HumorAnswerKey({
                   ? "partly"
                   : "wrong";
             const yours = write ? exercise.answers?.[i]?.trim() : row?.picked != null ? r.options[row.picked]?.text : "";
+            const missedChecks =
+              write && row?.steps
+                ? HUMOR_STEPS.filter((s) => !row.steps?.[s]).map((s) => HUMOR_STEP_INFO[s].name)
+                : [];
             return (
               <Row
                 key={i}
@@ -77,28 +82,35 @@ export function HumorAnswerKey({
                 aside={write ? `${used}/4 checks` : row?.quality ? QUALITY_LABEL[row.quality] : undefined}
               >
                 {r.serious ? <p className="font-medium text-foreground">Serious moment: no joke here.</p> : null}
-                <p>
-                  <span className="font-medium text-foreground">Common mistake: </span>
-                  {r.trap}. {r.trapWhy}
-                </p>
-                {yours ? <p className="text-muted-foreground">You: {yours}</p> : null}
-                {row?.strong ? (
-                  <p>
-                    <span className="font-medium text-foreground">Works: </span>
-                    {row.strong}
-                  </p>
-                ) : null}
-                {row?.missing ? (
-                  <p>
-                    <span className="font-medium text-foreground">Change: </span>
-                    {row.missing}
-                  </p>
-                ) : null}
-                <p>
-                  <span className="font-medium text-foreground">{write ? "Better: " : "Best reply: "}</span>
+                <p className="text-body text-foreground">
+                  <span className="font-medium">{write ? "Better: " : "Best reply: "}</span>
                   {write ? (row?.better ?? best?.text) : best?.text}
                 </p>
-                {!write && best ? <p className="text-muted-foreground">{best.why}</p> : null}
+                {yours ? <YoursLine wrong={row?.quality === "poor"}>{yours}</YoursLine> : null}
+                {missedChecks.length > 0 ? (
+                  <p className="text-meta text-muted-foreground">
+                    Missed checks: {missedChecks.join(", ")}
+                  </p>
+                ) : null}
+                <div className="space-y-1 border-t border-border pt-3">
+                  <p>
+                    <span className="font-medium text-foreground">Common mistake: </span>
+                    {r.trap}. {r.trapWhy}
+                  </p>
+                  {row?.strong ? (
+                    <p>
+                      <span className="font-medium text-foreground">Works: </span>
+                      {row.strong}
+                    </p>
+                  ) : null}
+                  {row?.missing ? (
+                    <p>
+                      <span className="font-medium text-foreground">Change: </span>
+                      {row.missing}
+                    </p>
+                  ) : null}
+                  {!write && best ? <p className="text-muted-foreground">{best.why}</p> : null}
+                </div>
               </Row>
             );
           })}

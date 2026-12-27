@@ -280,7 +280,7 @@ export function useJudgmentFlow({
       exercise.userWhy?.trim().length === 0 &&
       cfg.lensMode !== "one-by-one"
     ) {
-      setError("Write one sentence on why you picked your first choice.");
+      setError("Write why you picked your first choice.");
       return;
     }
     setLoading(true);

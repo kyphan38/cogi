@@ -87,8 +87,9 @@ export function JudgmentAnswerKey({
                 ? exercise.lensText?.[q.lens]?.trim()
                 : q.options[exercise.lensAnswers?.[q.lens] ?? -1];
             return (
-              <Row key={q.lens} status={status} heading={LENS_INFO[q.lens].name} aside={q.question}>
-                {yours && !l.correct ? <p className="text-muted-foreground">You: {yours}</p> : null}
+              <Row key={q.lens} status={status} heading={LENS_INFO[q.lens].name}>
+                <p className="text-meta text-muted-foreground">{q.question}</p>
+                {yours && !l.correct ? <p className="text-meta text-muted-foreground">You: {yours}</p> : null}
                 <p>
                   <span className="text-foreground font-medium">Most useful reading: </span>
                   {q.options[q.answerIndex]}

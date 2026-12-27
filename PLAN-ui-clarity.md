@@ -58,7 +58,7 @@ Tracking open plan across 4 small commits (Phases 1a, 1b, 2, 3), aligned with
   single-write SRS guard, visible prompt, dimmed/struck wrong pick, `text-lead` verdict).
 - `app/global-error.tsx` (`hover:bg-muted` on `Home` link).
 
-### Phase 1b: High-Priority Counters, Interactions, and Inverted Hierarchies (done)
+### Phase 1b: High-Priority Counters, Interactions, and Inverted Hierarchies (done, `115993f1`)
 - `CriteriaStep.tsx`, `EvaluativeStakeholderMappingCard.tsx`.
 - 10-char counters in `quick/page.tsx`, `NewExercise.tsx`, `NewExerciseSheet.tsx`.
 - `GeoPerspectiveStep.tsx`, `LearnFirst.tsx`, `reframe/steps/WorkStep.tsx`,
@@ -69,7 +69,7 @@ Tracking open plan across 4 small commits (Phases 1a, 1b, 2, 3), aligned with
 - `StrategyAnswerKey.tsx`, `SystemsAnswerKey.tsx`, `ReframeAnswerKey.tsx`,
   `reframe/shared.tsx` + `reframe-views.tsx`, `AIPerspective.tsx`, `HistoryPerspectiveBody.tsx`.
 
-### Phase 2: Medium Exercise Flows and Remaining Answer Keys (pending)
+### Phase 2: Medium Exercise Flows and Remaining Answer Keys (done)
 - `humor`/`judgment`/`reframe`/`tricky` `SetupStep.tsx` (40-char counter).
 - `judgment/shared.tsx` (`ChoiceButtons`), `humor`/`judgment`/`tricky` `WorkStep.tsx`.
 - `strategy/steps/WorkStep.tsx`, `judgment/steps/WorkStep.tsx`,

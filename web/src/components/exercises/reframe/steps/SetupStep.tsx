@@ -1,5 +1,6 @@
 "use client";
 
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { ExerciseStepCard } from "@/components/shared/ExerciseStepCard";
 import { GenerateButton } from "@/components/exercises/flow/SetupParts";
 import { LevelPicker } from "@/components/exercises/LevelPicker";
@@ -120,6 +121,7 @@ export function SetupStep({ s }: { s: ReframeFlowState }) {
                 <p className="text-muted-foreground text-meta">
                   Private. No real names. In crisis? Talk to someone you trust.
                 </p>
+                <MinCounter count={ownSituation.trim().length} min={40} />
               </>
             ) : null}
           </div>

@@ -38,15 +38,16 @@ export function PayoffMatrix({
   const numbers = outcomeNumbers(game);
   return (
     <div className="space-y-1" data-testid={testId}>
-      <p className="text-muted-foreground text-xs">
-        Rows: {A.name}. Columns: {B.name}.{showPayoffs ? ` Numbers: ${A.name}, then ${B.name} (10 = best).` : ""}
-      </p>
-      <table className="w-full table-fixed border-separate border-spacing-1 text-sm">
+      <div className="text-muted-foreground text-meta">
+        <p>Rows: {A.name}. Columns: {B.name}.</p>
+        {showPayoffs ? <p>Numbers: {A.name}, then {B.name} (0 to 10, 10 best).</p> : null}
+      </div>
+      <table className="w-full table-fixed border-separate border-spacing-1 text-body">
         <thead>
           <tr>
             <th className="w-[28%]" />
             {game.optionsB.map((b) => (
-              <th key={b.id} className="break-words px-1 pb-1 text-left text-xs font-medium text-foreground/80">
+              <th key={b.id} className="break-words px-1 pb-1 text-left text-meta font-medium text-foreground/80">
                 {B.name}: {b.label}
               </th>
             ))}
@@ -55,7 +56,7 @@ export function PayoffMatrix({
         <tbody>
           {game.optionsA.map((a) => (
             <tr key={a.id}>
-              <th className="break-words pr-1 text-left align-middle text-xs font-medium text-foreground/80">
+              <th className="break-words pr-1 text-left align-middle text-meta font-medium text-foreground/80">
                 {A.name}: {a.label}
               </th>
               {game.optionsB.map((b) => {
@@ -67,7 +68,7 @@ export function PayoffMatrix({
                 const isNash = facts?.nash.includes(key) ?? false;
                 const content = (
                   <span className="flex flex-col items-center gap-0.5">
-                    <span className="text-muted-foreground text-[11px]">Outcome {numbers.get(key)}</span>
+                    <span className="text-muted-foreground text-label">Outcome {numbers.get(key)}</span>
                     {showPayoffs ? (
                       <span className="tabular-nums">
                         <span className={cn(bestForA && "font-bold")}>{cell.payoffA}</span>
@@ -75,7 +76,7 @@ export function PayoffMatrix({
                         <span className={cn(bestForB && "font-bold")}>{cell.payoffB}</span>
                       </span>
                     ) : null}
-                    {isNash ? <span className="text-[11px] font-medium">Equilibrium</span> : null}
+                    {isNash ? <span className="text-label font-medium">Equilibrium</span> : null}
                   </span>
                 );
                 const cls = cn(

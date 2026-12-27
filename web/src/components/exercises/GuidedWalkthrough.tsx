@@ -62,7 +62,7 @@ function MainClaimStep({
   return (
     <div className="space-y-4" data-testid="main-claim-step">
       <div>
-        <p className="font-medium text-foreground">First, read the passage. What is its main claim?</p>
+        <p className="text-lead font-medium text-foreground">First, read the passage. What is its main claim?</p>
         <p className="text-muted-foreground text-body">
           Knowing what the writer wants you to believe makes the weak spots easier to see.
         </p>
@@ -193,6 +193,9 @@ export function GuidedWalkthrough({
         look suspicious). Check the {candidates.length} shaded sentences one by one.
       </p>
       <CheckQuestions mode="shown" />
+      <p className="text-meta text-muted-foreground">
+        Tap a shaded sentence to jump.
+      </p>
       <div
         data-testid="text-passage"
         className="whitespace-pre-wrap border-l-2 border-border pl-4 text-body leading-[1.75] text-foreground"

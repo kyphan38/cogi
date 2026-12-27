@@ -1,5 +1,6 @@
 "use client";
 
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { ExerciseStepCard } from "@/components/shared/ExerciseStepCard";
 import { GenerateButton } from "@/components/exercises/flow/SetupParts";
 import { LevelPicker } from "@/components/exercises/LevelPicker";
@@ -9,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { TRICKY_ASKERS, TRICKY_LEVELS } from "@/lib/exercise/tricky-levels";
-import type { TrickyFlowState } from "@/components/exercises/tricky/useTrickyFlow";
+import { MIN_SITUATION_CHARS, type TrickyFlowState } from "@/components/exercises/tricky/useTrickyFlow";
 
 export function SetupStep({ s }: { s: TrickyFlowState }) {
   const { asker, setAsker, context, setContext, source, setSource, ownSituation, setOwnSituation, level, loading, setupLevel, chooseLevel, generate } = s;
@@ -94,6 +95,7 @@ export function SetupStep({ s }: { s: TrickyFlowState }) {
                 placeholder="Who asked, what they asked, and who was listening."
               />
               <p className="text-muted-foreground text-meta">Private. No real names.</p>
+              <MinCounter count={ownSituation.trim().length} min={MIN_SITUATION_CHARS} />
             </>
           ) : null}
         </div>

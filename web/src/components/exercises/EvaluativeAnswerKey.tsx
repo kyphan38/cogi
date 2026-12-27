@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Coaching, CoachingFooter, Row, Section, Stat, type Status } from "@/components/shared/AnswerKeyParts";
+import { YoursLine } from "@/components/shared/ClarityParts";
 import type { EvaluativeExerciseRow } from "@/lib/types/exercise";
 import type { AnalyticalCoachingStructured, CoachingStructured } from "@/lib/types/perspective";
 import { BIG_GAP, quadrantName, type EvaluativeResult } from "@/lib/exercise/evaluative-score";
@@ -55,10 +56,15 @@ export function EvaluativeAnswerKey({
                     aside={p.correct ? "Same as the model" : p.oneAxis ? "One axis right" : undefined}
                   >
                     {!p.correct ? (
-                      <p className="text-muted-foreground">
-                        You: {p.user ? quadrantName(p.user, exercise.axisX, exercise.axisY) : "not placed"}. Model:{" "}
-                        {quadrantName(p.intended, exercise.axisX, exercise.axisY)}.
-                      </p>
+                      <div className="space-y-0.5">
+                        <p className="text-body text-foreground">
+                          <span className="font-medium">Model: </span>
+                          {quadrantName(p.intended, exercise.axisX, exercise.axisY)}
+                        </p>
+                        <YoursLine wrong>
+                          {p.user ? quadrantName(p.user, exercise.axisX, exercise.axisY) : "not placed"}
+                        </YoursLine>
+                      </div>
                     ) : null}
                     <Coaching item={items.get(`option_${o.id}`)} fallback={o.explanation} />
                   </Row>
@@ -77,9 +83,14 @@ export function EvaluativeAnswerKey({
                 value={String(result.criteria.filter((c) => Math.abs(c.gap) >= BIG_GAP).length)}
               />
             </div>
-            <p className="text-muted-foreground">
-              Your ranking: {ranking(result.userOrder)}. Model: {ranking(result.modelOrder)}. The model is a reference.
-            </p>
+            <div className="space-y-0.5">
+              <p className="text-body text-foreground">
+                <span className="font-medium">Model: </span>
+                {ranking(result.modelOrder)}
+              </p>
+              <YoursLine label="Your ranking">{ranking(result.userOrder)}</YoursLine>
+              <p className="text-meta text-muted-foreground">The model is a reference.</p>
+            </div>
             <Section title="Criteria">
               {result.criteria.map((c) => {
                 const crit = exercise.criteria.find((x) => x.id === c.criterionId)!;
@@ -112,9 +123,15 @@ export function EvaluativeAnswerKey({
               <Stat label="Same best option" value={result.topMatch ? "Yes" : "No"} />
               <Stat label="Your confidence" value={exercise.confidenceBefore != null ? `${exercise.confidenceBefore}%` : "-"} />
             </div>
-            <p className="text-muted-foreground">
-              Your ranking by expected value: {ranking(result.userOrder)}. Model: {ranking(result.modelOrder)}.
-            </p>
+            <div className="space-y-0.5">
+              <p className="text-body text-foreground">
+                <span className="font-medium">Model: </span>
+                {ranking(result.modelOrder)}
+              </p>
+              <YoursLine label="Your ranking by expected value">
+                {ranking(result.userOrder)}
+              </YoursLine>
+            </div>
             <Section title="Options">
               {result.options.map((r) => {
                 const o = exercise.options.find((x) => x.id === r.optionId)!;

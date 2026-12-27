@@ -96,7 +96,7 @@ export function GeoGuessStep({
       </section>
 
       <section className="space-y-2">
-        <Label className="text-body font-medium">Who is affected but never heard? (pick all that fit)</Label>
+        <Label className="text-body font-medium">Who is affected but never heard? (pick at least 1)</Label>
         <div className="flex flex-wrap gap-2" data-testid="actor-options">
           {actorOrder.map((i) => {
             const a = actors[i]!;
@@ -141,6 +141,7 @@ export function GeoGuessStep({
                 {cfg.lenses === "free" ? (
                   <Textarea
                     aria-label={`${GEO_LENS_INFO[lens].name}: ${q.question}`}
+                    placeholder="One or two short sentences"
                     rows={2}
                     value={ex.lensText?.[lens] ?? ""}
                     onChange={(e) => onChange({ lensText: { ...ex.lensText, [lens]: e.target.value } })}
@@ -224,7 +225,10 @@ export function GeoReveal({ ex, guess }: { ex: AnalyticalExerciseRow; guess: Geo
       <p className="flex items-start gap-2">
         <Mark ok={guess.perspectiveCorrect} />
         <span>
-          <span className="font-medium">Hidden viewpoint: </span>
+          <span className="font-medium">
+            {guess.perspectiveCorrect ? "Right. " : "Not quite. "}
+            Hidden viewpoint:{" "}
+          </span>
           {ex.hiddenPerspective}
           {!guess.perspectiveCorrect && picked ? <span className="text-muted-foreground"> (you picked: {picked})</span> : null}
         </span>
@@ -239,12 +243,18 @@ export function GeoReveal({ ex, guess }: { ex: AnalyticalExerciseRow; guess: Geo
             </li>
           ))}
         </ul>
-        {guess.wrongActors > 0 ? (
-          <p className="text-muted-foreground mt-1">
-            You also picked {guess.wrongActors} actor{guess.wrongActors === 1 ? "" : "s"} the passage does mention, or
-            that do not matter here.
-          </p>
-        ) : null}
+        {guess.wrongActors > 0 ? (() => {
+          const missingSet = new Set(missing.map((a) => a.trim().toLowerCase()));
+          const extras = (ex.actorChoices ?? []).filter(
+            (c) => !missingSet.has(c.trim().toLowerCase()),
+          );
+          return (
+            <p className="text-muted-foreground mt-1">
+              You also picked {guess.wrongActors} actor{guess.wrongActors === 1 ? "" : "s"} the passage does mention, or
+              that do not matter here{extras.length > 0 ? `: ${extras.join(", ")}` : "."}
+            </p>
+          );
+        })() : null}
       </div>
       {(ex.lensQuestions ?? []).length > 0 ? (
         <div className="space-y-3">
@@ -254,12 +264,14 @@ export function GeoReveal({ ex, guess }: { ex: AnalyticalExerciseRow; guess: Geo
             const l = guess.lenses.find((x) => x.lens === lens);
             const yours = l?.correct === null ? ex.lensText?.[lens] : q.options[ex.lensAnswers?.[lens] ?? -1];
             return (
-              <div key={lens} className="space-y-1" data-testid="lens-reveal">
+              <div key={lens} className="space-y-1 border-t border-border pt-2" data-testid="lens-reveal">
                 <p className="flex items-center gap-2">
                   <Mark ok={l?.correct ?? null} />
                   <span className="font-medium">{GEO_LENS_INFO[lens].name}:</span> {q.options[q.answerIndex]}
                 </p>
-                {yours && l?.correct !== true ? <p className="text-muted-foreground pl-6">You: {yours}</p> : null}
+                {yours && l?.correct !== true ? (
+                  <p className="text-meta text-muted-foreground pl-6">You: {yours}</p>
+                ) : null}
                 <p className="text-muted-foreground pl-6">{q.explanation}</p>
               </div>
             );

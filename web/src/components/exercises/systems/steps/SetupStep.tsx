@@ -121,11 +121,15 @@ export function SetupStep({ s }: { s: SystemsFlowState }) {
                 <Textarea
                   id="sys-custom-scenario"
                   rows={5}
+                  maxLength={3000}
                   value={customScenarioText}
                   onChange={(e) => setCustomScenarioText(e.target.value)}
                   placeholder="Describe stakeholders, components, and tensions for the dependency map..."
                   className="min-h-[5rem]"
                 />
+                <p className="text-right text-meta text-muted-foreground tabular-nums">
+                  {customScenarioText.length.toLocaleString()}/3,000
+                </p>
               </div>
             ) : null}
             <SetupActions
