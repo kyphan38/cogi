@@ -3,7 +3,6 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
 
 import { Section, WORD_LINK } from "@/components/shared/Section";
 import { buttonVariants } from "@/components/ui/button";
@@ -160,7 +159,7 @@ export function NextUp({
                 className={DISCARD_BUTTON_CLASS}
                 data-testid="track-discard"
               >
-                <Trash2 className="size-3.5" aria-hidden />
+                Discard
               </button>
             ) : (
               <>

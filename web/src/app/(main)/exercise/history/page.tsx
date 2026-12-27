@@ -22,7 +22,6 @@ import { CalibrationHistoryCard } from "@/components/exercises/CalibrationHistor
 import { HistoryDetailBody } from "@/components/history/HistoryDetailBody";
 import { RedoPanel } from "@/components/history/RedoPanel";
 import { MonthlyReviewSection } from "@/components/monthly/MonthlyReviewSection";
-import { Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
@@ -229,7 +228,7 @@ function HistoryPageInner() {
                     type="button"
                     onClick={() => setSelectedId(ex.id)}
                     aria-current={selectedId === ex.id ? "true" : undefined}
-                    className="w-full py-3 pr-11 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
+                    className="w-full py-3 pr-18 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50"
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-medium">
@@ -259,8 +258,8 @@ function HistoryPageInner() {
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground absolute top-2 right-1 z-10 size-8 rounded-md opacity-40 transition-[opacity,color] duration-150 hover:text-foreground hover:opacity-100 md:pointer-events-none md:opacity-0 md:hover:opacity-100 md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
+                    size="sm"
+                    className="text-muted-foreground absolute top-2.5 right-1 z-10 rounded-md opacity-60 transition-[opacity,color] duration-150 hover:text-foreground hover:opacity-100 md:pointer-events-none md:opacity-0 md:hover:opacity-100 md:group-hover:pointer-events-auto md:group-hover:opacity-100 md:focus-visible:pointer-events-auto md:focus-visible:opacity-100"
                     aria-label={`Delete exercise: ${ex.title}`}
                     title="Remove from history"
                     onClick={(e) => {
@@ -268,7 +267,7 @@ function HistoryPageInner() {
                       openDeleteDialog(ex);
                     }}
                   >
-                    <Trash2 className="size-3.5" aria-hidden />
+                    Delete
                   </Button>
                 </div>
               </li>
@@ -287,13 +286,13 @@ function HistoryPageInner() {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="text-muted-foreground -mt-0.5 -mr-1 shrink-0 opacity-40 transition-[opacity,color] duration-150 hover:text-foreground hover:opacity-100 md:opacity-0 md:group-hover/review:opacity-100 md:focus-visible:opacity-100"
+              size="sm"
+              className="text-muted-foreground -mt-0.5 -mr-1 shrink-0 opacity-60 transition-[opacity,color] duration-150 hover:text-foreground hover:opacity-100 md:opacity-0 md:group-hover/review:opacity-100 md:focus-visible:opacity-100"
               aria-label={`Delete exercise: ${detailEx.title}`}
               title="Remove from history"
               onClick={() => openDeleteDialog(detailEx)}
             >
-              <Trash2 className="size-4" aria-hidden />
+              Delete
             </Button>
           </div>
           <div className="space-y-6 text-body">

@@ -19,7 +19,7 @@ import {
   type DomainPickerTreeGroup,
 } from "@/lib/exercise/exercise-domain-catalog";
 import { cn } from "@/lib/utils";
-import { ChevronDown, ChevronRight, Shuffle, X } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 const LS_KEY = "cogi:dismissed-domains";
 const LS_EXPANDED_KEY = "cogi:domain-tree-expanded";
@@ -263,12 +263,12 @@ export function DomainInput({
         <span className="min-w-0 truncate">{domain}</span>
         <button
           type="button"
-          aria-label={`Remove "${domain}" from suggestions`}
+          aria-label={`Hide "${domain}" from suggestions`}
           onMouseDown={(e) => dismiss(domain, e)}
-          className="ml-2 shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/item:opacity-100 hover:text-foreground"
+          className="ml-2 shrink-0 rounded px-1 text-meta text-muted-foreground opacity-0 transition-opacity group-hover/item:opacity-100 hover:text-foreground"
           tabIndex={-1}
         >
-          <X className="size-3" aria-hidden />
+          Hide
         </button>
       </li>
     );
@@ -362,15 +362,15 @@ export function DomainInput({
       />
       <button
         type="button"
-        aria-label="Shuffle topic"
+        aria-label="Random topic"
         title="Pick a random domain / topic"
         onMouseDown={(e) => {
           e.preventDefault();
           randomize();
         }}
-        className="flex shrink-0 items-center justify-center rounded-md border border-input p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+        className="flex shrink-0 items-center justify-center self-stretch rounded-md border border-input px-3 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
       >
-        <Shuffle className="size-4" aria-hidden />
+        Random
       </button>
       {typeof document !== "undefined" && dropdown
         ? createPortal(dropdown, document.body)

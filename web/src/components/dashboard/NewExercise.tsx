@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bookmark, BookmarkCheck } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/shared/Section";
@@ -345,7 +344,7 @@ export function NewExercise() {
   );
 }
 
-/** Plain rows: title, mode and domain; "Use" and the bookmark wait for the pointer. */
+/** Plain rows: title, mode and domain; "Use" and Save wait for the pointer. */
 function TopicRows({
   ideas,
   showMode,
@@ -386,12 +385,12 @@ function TopicRows({
                 aria-pressed={isSaved}
                 title={isSaved ? "Saved" : "Save for later"}
                 className={cn(
-                  "shrink-0 rounded p-1.5 text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100",
-                  isSaved ? "opacity-100" : "opacity-0 group-hover/item:opacity-100 [@media(hover:none)]:opacity-60",
+                  "shrink-0 rounded p-1.5 text-meta text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100",
+                  isSaved ? "text-foreground opacity-100" : "opacity-0 group-hover/item:opacity-100 [@media(hover:none)]:opacity-60",
                 )}
                 data-testid="topic-save"
               >
-                {isSaved ? <BookmarkCheck className="size-4 text-foreground" aria-hidden /> : <Bookmark className="size-4" aria-hidden />}
+                {isSaved ? "Saved" : "Save"}
               </button>
             ) : null}
           </li>

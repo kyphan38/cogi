@@ -2,7 +2,6 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Trash2 } from "lucide-react";
 
 import { deleteExercise, listIncompleteExercises } from "@/lib/db/exercises";
 import { useExerciseLists, useTermStates } from "@/lib/hooks/useExerciseLists";
@@ -179,7 +178,7 @@ export function HomeContent() {
                   onClick={(e) => void discardIncomplete(e, ex.id)}
                   className={DISCARD_BUTTON_CLASS}
                 >
-                  <Trash2 className="size-3.5" aria-hidden />
+                  Discard
                 </button>
               </div>
             ))}

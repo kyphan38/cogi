@@ -26,7 +26,7 @@ export const TOOL_ENTRIES: HandbookEntry[] = [
       "If your results suggest a new level for a type, the recap offers it. One tap switches. Press \"ok\" to hide the recap.",
       "\"cleared\" next to a weak spot means you stayed below the weak-spot line in two tracks in a row. One good track is too small a test.",
       "Practice > Tracks shows your track's six steps, and your past tracks. Tap a past track to see its recap again.",
-      "If you started a step, the button says Continue. To drop that exercise, tap the small bin icon next to it.",
+      "If you started a step, the button says Continue. To drop that exercise, tap Discard next to it.",
       "Not today? Press \"not today\" and the step waits until tomorrow. Press \"show\" to bring it back.",
       "Nothing done for 14 days? \"close and make a new one\" starts a fresh track.",
       "Topic packs (Practice > Tracks, at the bottom) are hand-made paths through one subject. Your track takes its new topics from them first. Steps you do there do not count in your track.",
