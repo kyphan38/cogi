@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { WORD_LINK } from "@/components/shared/Section";
 import { SHEET_SM } from "@/components/ui";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
   canStartOwnText,
   clearNewExerciseDraftText,
   isScenarioMode,
+  MIN_OWN_TEXT,
   patchNewExerciseDraft,
   readNewExerciseDraft,
   resolveOwnExerciseHref,
@@ -100,6 +102,9 @@ export function NewExerciseSheet({ onClose }: { onClose: () => void }) {
           placeholder="A decision, a claim, a news story… or paste a whole article."
           className="w-full resize-none rounded-lg border border-border bg-transparent p-3 text-body leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:border-input focus-visible:outline-none"
         />
+        {!ready ? (
+          <MinCounter count={text.trim().length} min={MIN_OWN_TEXT} className="-mt-3" />
+        ) : null}
 
         <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-meta" role="radiogroup" aria-label="Exercise mode">
           {[null, ...SCENARIO_MODES].map((m) => (

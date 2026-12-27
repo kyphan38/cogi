@@ -1,6 +1,7 @@
 "use client";
 
 import { EvaluativeStakeholderMappingCard } from "@/components/exercises/EvaluativeStakeholderMappingCard";
+import { countReadyCriteria } from "@/lib/exercise/clarity-helpers";
 import { Button } from "@/components/ui/button";
 import { InlineSpinner } from "@/components/ui/inline-spinner";
 import { cn } from "@/lib/utils";
@@ -110,6 +111,9 @@ export function CriteriaStep({
                 <div className="space-y-2">
                   <div className="flex flex-wrap gap-2">
                     {exercise.criteriaCandidates.map((c) => {
+                      const selectedCount = userProposedCriteria.filter((r) =>
+                        r.name.trim(),
+                      ).length;
                       const selected = userProposedCriteria.some(
                         (r) => r.name === c,
                       );
@@ -118,6 +122,7 @@ export function CriteriaStep({
                           key={c}
                           type="button"
                           aria-pressed={selected}
+                          disabled={!selected && selectedCount >= 4}
                           onClick={() =>
                             setUserProposedCriteria((prev) => {
                               const idx = prev.findIndex((r) => r.name === c);
@@ -139,7 +144,7 @@ export function CriteriaStep({
                             })
                           }
                           className={cn(
-                            "rounded-md border px-3 py-1.5 text-body transition-colors",
+                            "rounded-md border px-3 py-1.5 text-body transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                             selected
                               ? "border-primary bg-primary text-primary-foreground"
                               : "hover:bg-accent",
@@ -150,10 +155,6 @@ export function CriteriaStep({
                       );
                     })}
                   </div>
-                  <p className="text-muted-foreground text-meta">
-                    {userProposedCriteria.filter((r) => r.name.trim()).length}/4
-                    selected
-                  </p>
                 </div>
               ) : null}
               <div className="grid gap-4">
@@ -206,18 +207,23 @@ export function CriteriaStep({
                       />
                       <p
                         className={cn(
-                          "text-right text-meta",
+                          "text-right text-meta tabular-nums",
                           wordCount > 500
-                            ? "text-destructive"
+                            ? "font-medium text-foreground"
                             : "text-muted-foreground",
                         )}
                       >
                         {wordCount} / 500 words
+                        {wordCount > 500 ? " (over)" : ""}
                       </p>
                     </div>
                   );
                 })}
               </div>
+              <p className="text-muted-foreground text-meta tabular-nums">
+                {countReadyCriteria(userProposedCriteria)}/4 ready (min 2 with
+                why it matters)
+              </p>
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -241,7 +247,7 @@ export function CriteriaStep({
                       }))
                       .filter((c) => c.name && c.rationale);
                     if (cleaned.length < 2) {
-                      setError("Enter at least 2 criteria.");
+                      setError("Add at least 2 criteria with why each matters.");
                       return;
                     }
                     if (
@@ -277,7 +283,9 @@ export function CriteriaStep({
                       .filter((c) => c.name && c.rationale)
                       .map((c, i) => (
                         <li key={i}>
-                          <p className="font-medium">{c.name}</p>
+                          <p className="text-muted-foreground font-medium">
+                            {c.name}
+                          </p>
                           <p className="text-muted-foreground text-meta">
                             {c.rationale}
                           </p>

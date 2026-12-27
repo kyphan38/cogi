@@ -1,5 +1,6 @@
 "use client";
 
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { ExerciseStepCard, EXERCISE_STEP_META_BADGE } from "@/components/shared/ExerciseStepCard";
 import { ConfidenceSlider } from "@/components/shared/ConfidenceSlider";
 import { PerspectiveLoadingCard } from "@/components/shared/PerspectiveLoadingCard";
@@ -10,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LEVEL_LABELS } from "@/lib/exercise/levels";
 import { ChoiceButtons } from "@/components/exercises/judgment/shared";
 import { Line, StepsGuide } from "@/components/exercises/humor/shared";
-import type { HumorFlowState } from "@/components/exercises/humor/useHumorFlow";
+import { MIN_ANSWER_CHARS, type HumorFlowState } from "@/components/exercises/humor/useHumorFlow";
 
 export function WorkStep({ s, exercise }: { s: HumorFlowState; exercise: NonNullable<HumorFlowState["exercise"]> }) {
   const { loading, confidence, setConfidence, cfg, save, part, roundsDone, allAnswered, currentAnswer, pick, writeAnswer, nextRound, getFeedback, optionOrders } = s;
@@ -79,7 +80,14 @@ export function WorkStep({ s, exercise }: { s: HumorFlowState; exercise: NonNull
                   ) : (
                     <div className="grid gap-2">
                       <Label htmlFor={`humor-answer-${i}`}>What do you say?</Label>
-                      <Textarea id={`humor-answer-${i}`} rows={3} value={currentAnswer} onChange={(e) => writeAnswer(e.target.value)} />
+                      <Textarea
+                        id={`humor-answer-${i}`}
+                        rows={3}
+                        placeholder="One or two sentences"
+                        value={currentAnswer}
+                        onChange={(e) => writeAnswer(e.target.value)}
+                      />
+                      <MinCounter count={currentAnswer.trim().length} min={MIN_ANSWER_CHARS} />
                       <div>
                         <Button type="button" onClick={nextRound}>
                           Answer

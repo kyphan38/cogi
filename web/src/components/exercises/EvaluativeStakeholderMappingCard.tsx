@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { countReadyStakeholders } from "@/lib/exercise/clarity-helpers";
 import { cn } from "@/lib/utils";
 import type { EvaluativeScoringRow } from "@/lib/types/exercise";
 
@@ -29,12 +30,14 @@ export function EvaluativeStakeholderMappingCard({
   const hasCandidates = Boolean(
     exercise.stakeholderCandidates && exercise.stakeholderCandidates.length > 0,
   );
+  const selectedCount = rows.filter((r) => r.name.trim()).length;
+  const readyCount = countReadyStakeholders(rows);
 
   if (!revealed) {
     return (
       <div className="space-y-3">
         <p className="text-muted-foreground text-body">
-          Before scoring, list the stakeholders affected by this decision and what each one wants.
+          List 3 to 5 stakeholders and what each wants.
         </p>
         {hasCandidates ? (
           <div className="space-y-2">
@@ -46,6 +49,7 @@ export function EvaluativeStakeholderMappingCard({
                     key={c}
                     type="button"
                     aria-pressed={selected}
+                    disabled={!selected && selectedCount >= 5}
                     onClick={() => {
                       const idx = rows.findIndex((r) => r.name === c);
                       if (idx >= 0) {
@@ -66,7 +70,7 @@ export function EvaluativeStakeholderMappingCard({
                       }
                     }}
                     className={cn(
-                      "rounded-md border px-3 py-1.5 text-body transition-colors",
+                      "rounded-md border px-3 py-1.5 text-body transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                       selected
                         ? "border-primary bg-primary text-primary-foreground"
                         : "hover:bg-accent",
@@ -77,9 +81,6 @@ export function EvaluativeStakeholderMappingCard({
                 );
               })}
             </div>
-            <p className="text-muted-foreground text-meta">
-              {rows.filter((r) => r.name.trim()).length}/5 selected
-            </p>
           </div>
         ) : null}
         <div className="grid gap-3">
@@ -115,6 +116,9 @@ export function EvaluativeStakeholderMappingCard({
             );
           })}
         </div>
+        <p className="text-muted-foreground text-meta tabular-nums">
+          {readyCount} of 5 ready (min 3 with what they want)
+        </p>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="secondary" onClick={onBack}>
             Back

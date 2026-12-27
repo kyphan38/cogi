@@ -59,14 +59,15 @@ export function LearnFirst({
     () => checks.map((c, i) => shuffledOrder(c.options.length, `${seed}-check-${i}`)),
     [checks, seed],
   );
-  const allAnswered = checks.every((_, i) => answers[i] != null);
+  const answeredCount = checks.filter((_, i) => answers[i] != null).length;
+  const allAnswered = answeredCount === checks.length;
   const [checking, setChecking] = useState(() => answers.some((a) => a != null));
   const [peek, setPeek] = useState(false);
 
   return (
     <div className="space-y-5" data-testid="learn-first">
       <div>
-        <p className="font-medium text-foreground">First, a few ideas you will use in this exercise.</p>
+        <p className="text-lead font-medium text-foreground">First, a few ideas you will use in this exercise.</p>
         <p className="text-muted-foreground text-body">Read them, then answer the quick check.</p>
       </div>
       {!checking ? (
@@ -127,9 +128,16 @@ export function LearnFirst({
         );
       }) : null}
       {checking ? (
-        <Button type="button" disabled={!allAnswered} onClick={onDone}>
-          Start the exercise
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="button" disabled={!allAnswered} onClick={onDone}>
+            Start the exercise
+          </Button>
+          {!allAnswered ? (
+            <p className="text-meta text-muted-foreground tabular-nums">
+              {answeredCount} of {checks.length} answered
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

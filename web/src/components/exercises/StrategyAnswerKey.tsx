@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Coaching, CoachingFooter, Row, Section, Stat, type Status } from "@/components/shared/AnswerKeyParts";
+import { YoursLine } from "@/components/shared/ClarityParts";
 import { TakeWithYouCards } from "@/components/shared/TakeWithYouCards";
 import { STRATEGY_IDEA_GUIDE, STRATEGY_IDEA_NAMES } from "@/lib/exercise/strategy-idea-guide";
 import { pickStrategyCards } from "@/lib/exercise/strategy-idea-cards";
@@ -80,6 +81,11 @@ export function StrategyAnswerKey({
                   heading={`${who}, if ${other}`}
                   aside={`Best: ${want}`}
                 >
+                  {!b.correct && b.given ? (
+                    <YoursLine wrong>
+                      {player === "A" ? optA(b.given) : optB(b.given)}
+                    </YoursLine>
+                  ) : null}
                   <Coaching item={items.get(`br_${player}_${opp}`)} fallback="" />
                 </Row>
               );
@@ -104,9 +110,14 @@ export function StrategyAnswerKey({
         <Section title="Where they end up">
           <Row
             status={result.predictionCorrect ? "right" : result.predictionConsistent || result.predictionPartial ? "partly" : "wrong"}
-            heading={`You: ${outcomes(exercise.answers?.prediction ?? [])}`}
-            aside={`Equilibrium: ${outcomes(f.nash)}`}
+            heading={`Equilibrium: ${outcomes(f.nash)}`}
+            aside={result.predictionCorrect ? "Matched" : undefined}
           >
+            {!result.predictionCorrect ? (
+              <YoursLine wrong>
+                {outcomes(exercise.answers?.prediction ?? [])}
+              </YoursLine>
+            ) : null}
             {result.predictionPartial ? (
               <p className="text-muted-foreground">
                 Found {result.predictionFound} of {f.nash.length}. This game can settle in more than one place.
@@ -125,6 +136,8 @@ export function StrategyAnswerKey({
           <Section title="Dominant choices" hint="A choice that is best whatever the other side does.">
             {(["A", "B"] as const).map((p) => {
               const truth = p === "A" ? (f.dominantA ? optA(f.dominantA) : "none") : f.dominantB ? optB(f.dominantB) : "none";
+              const given = exercise.answers?.dominant?.[p];
+              const givenLabel = !given || given === "none" ? "none" : p === "A" ? optA(given) : optB(given);
               return (
                 <Row
                   key={p}
@@ -132,6 +145,9 @@ export function StrategyAnswerKey({
                   heading={p === "A" ? A.name : B.name}
                   aside={`Answer: ${truth}`}
                 >
+                  {!result.dominant![p] ? (
+                    <YoursLine wrong>{givenLabel}</YoursLine>
+                  ) : null}
                   <Coaching item={items.get(`dominant_${p}`)} fallback="" />
                 </Row>
               );
@@ -143,9 +159,14 @@ export function StrategyAnswerKey({
           <Section title="Better for both">
             <Row
               status={result.betterCorrect ? "right" : "wrong"}
-              heading={`You: ${outcomes(exercise.answers?.betterForBoth ?? [])}`}
-              aside={`Answer: ${outcomes(f.betterForBoth)}`}
+              heading={`Answer: ${outcomes(f.betterForBoth)}`}
+              aside={result.betterCorrect ? "Matched" : undefined}
             >
+              {!result.betterCorrect ? (
+                <YoursLine wrong>
+                  {outcomes(exercise.answers?.betterForBoth ?? [])}
+                </YoursLine>
+              ) : null}
               <Coaching item={items.get("better")} fallback="" />
             </Row>
           </Section>

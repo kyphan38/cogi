@@ -25,6 +25,8 @@ import {
 
 type Flow = ReturnType<typeof useExerciseFlow<SystemsExerciseRow, FlowStep>>;
 
+export const MIN_PERSPECTIVE_B_CHARS = 40;
+
 export type SystemsWorkInput = Pick<
   Flow,
   | "exercise"
@@ -232,9 +234,9 @@ export function useSystemsWork(s: SystemsWorkInput) {
       return;
     }
     const typed = userPerspectiveBNotes.trim();
-    if (typed.length < 40) {
+    if (typed.length < MIN_PERSPECTIVE_B_CHARS) {
       setError(
-        "Describe how the second perspective differs (at least 40 characters).",
+        `Describe how the second perspective differs (at least ${MIN_PERSPECTIVE_B_CHARS} characters).`,
       );
       return;
     }

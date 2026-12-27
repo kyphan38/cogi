@@ -140,6 +140,7 @@ export function WorkStep({
                     {cfg.lensMode === "free" ? (
                       <Textarea
                         aria-label={`${LENS_INFO[q.lens].name}: ${q.question}`}
+                        placeholder="One or two short sentences"
                         rows={2}
                         value={lensText[q.lens] ?? ""}
                         onChange={(e) =>
@@ -165,6 +166,18 @@ export function WorkStep({
                     )}
                   </div>
                 ))}
+                {!lensesDone ? (
+                  <p className="text-meta text-muted-foreground tabular-nums">
+                    {
+                      exercise.lensQuestions.filter((q) =>
+                        cfg.lensMode === "free"
+                          ? Boolean(lensText[q.lens]?.trim())
+                          : lensAnswers[q.lens] != null,
+                      ).length
+                    }{" "}
+                    of {exercise.lensQuestions.length} lenses answered
+                  </p>
+                ) : null}
                 <Button
                   type="button"
                   disabled={!lensesDone}

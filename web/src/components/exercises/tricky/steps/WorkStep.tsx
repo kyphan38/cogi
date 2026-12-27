@@ -1,5 +1,6 @@
 "use client";
 
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { ExerciseStepCard, EXERCISE_STEP_META_BADGE } from "@/components/shared/ExerciseStepCard";
 import { ConfidenceSlider } from "@/components/shared/ConfidenceSlider";
 import { PerspectiveLoadingCard } from "@/components/shared/PerspectiveLoadingCard";
@@ -10,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LEVEL_LABELS } from "@/lib/exercise/levels";
 import { ChoiceButtons } from "@/components/exercises/judgment/shared";
 import { Line, StepsGuide } from "@/components/exercises/tricky/shared";
-import type { TrickyFlowState } from "@/components/exercises/tricky/useTrickyFlow";
+import { MIN_ANSWER_CHARS, type TrickyFlowState } from "@/components/exercises/tricky/useTrickyFlow";
 
 export function WorkStep({ s, exercise }: { s: TrickyFlowState; exercise: NonNullable<TrickyFlowState["exercise"]> }) {
   const { loading, confidence, setConfidence, cfg, save, part, roundsDone, allAnswered, currentAnswer, pick, writeAnswer, nextRound, getFeedback, optionOrders } = s;
@@ -79,7 +80,14 @@ export function WorkStep({ s, exercise }: { s: TrickyFlowState; exercise: NonNul
                   ) : (
                     <div className="grid gap-2">
                       <Label htmlFor={`tricky-answer-${i}`}>What do you say?</Label>
-                      <Textarea id={`tricky-answer-${i}`} rows={3} value={currentAnswer} onChange={(e) => writeAnswer(e.target.value)} />
+                      <Textarea
+                        id={`tricky-answer-${i}`}
+                        rows={3}
+                        placeholder="One or two sentences"
+                        value={currentAnswer}
+                        onChange={(e) => writeAnswer(e.target.value)}
+                      />
+                      <MinCounter count={currentAnswer.trim().length} min={MIN_ANSWER_CHARS} />
                       <div>
                         <Button type="button" onClick={nextRound}>
                           Answer

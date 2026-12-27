@@ -38,10 +38,10 @@ function PerspectivePoint({ children }: { children: ReactNode }) {
 function CriterionBreakdownTable({ breakdown }: { breakdown: EvaluativeScoringCriterionBreakdown }) {
   return (
     <div className="border-muted border-l-2 pl-3 text-meta">
-      <p className="text-foreground mb-1 font-medium">
+      <p className="text-muted-foreground mb-1 font-normal">
         Your weight: {breakdown.userWeight}/5
         {breakdown.aiSuggestedWeight != null ? (
-          <span className="text-muted-foreground font-normal">
+          <span className="text-foreground font-medium">
             {" "}
             · AI suggested: {breakdown.aiSuggestedWeight}/5
           </span>
@@ -59,8 +59,8 @@ function CriterionBreakdownTable({ breakdown }: { breakdown: EvaluativeScoringCr
           {breakdown.optionScores.map((o) => (
             <tr key={o.optionId} className="border-muted/60 border-t">
               <td className="py-1 pr-2">{o.optionTitle}</td>
-              <td className="py-1 text-right font-medium">{o.userScore}</td>
-              <td className="py-1 text-muted-foreground text-right">
+              <td className="text-muted-foreground py-1 text-right">{o.userScore}</td>
+              <td className="text-foreground py-1 text-right font-medium">
                 {o.aiSuggestedScore ?? "-"}
               </td>
             </tr>
@@ -122,15 +122,15 @@ export function AIPerspective({
                       {breakdown ? (
                         <CriterionBreakdownTable breakdown={breakdown} />
                       ) : b.userSnippet ? (
-                        <div className="border-muted border-l-2 pl-3 text-meta">
-                          <span className="text-foreground font-medium">You wrote / selected: </span>
+                        <div className="border-muted text-muted-foreground border-l-2 pl-3 text-meta">
+                          <span className="font-medium">You wrote / selected: </span>
                           <span className="whitespace-pre-wrap">{b.userSnippet}</span>
                         </div>
                       ) : null}
                       <p className="whitespace-pre-wrap">{highlightedText(b.body, highlightTerms)}</p>
                       {b.remediation ? (
-                        <p className="whitespace-pre-wrap">
-                          <span className="text-foreground font-medium">Stronger alternative: </span>
+                        <p className="border-t border-border pt-2 whitespace-pre-wrap text-body text-foreground">
+                          <span className="font-medium">Stronger alternative: </span>
                           {highlightedText(b.remediation, highlightTerms)}
                         </p>
                       ) : null}

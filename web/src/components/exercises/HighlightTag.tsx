@@ -332,13 +332,17 @@ export function HighlightTag({
 
   const hintChip =
     staged && !pending && hintStyle ? (
-      <div
+      <button
+        type="button"
         data-testid="tag-selection-hint"
-        className="pointer-events-none fixed z-[199] rounded-full border border-border bg-primary px-3 py-1.5 text-meta font-medium text-primary-foreground"
+        onMouseDown={(e) => e.preventDefault()}
+        onPointerDown={(e) => e.preventDefault()}
+        onClick={() => openPicker(staged)}
+        className="fixed z-[199] rounded-md border border-border bg-primary px-3 py-1.5 text-meta font-medium text-primary-foreground"
         style={hintStyle}
       >
-        Tap selection to tag
-      </div>
+        Tag selection
+      </button>
     ) : null;
 
   const sentenceKeyDown = (piece: PassagePiece) => (e: KeyboardEvent<HTMLSpanElement>) => {
@@ -354,7 +358,11 @@ export function HighlightTag({
         <p className="text-muted-foreground text-body" data-testid="sentence-mode-hint">
           Tap a sentence to tag it. Tap a tagged sentence to change or remove its tag.
         </p>
-      ) : null}
+      ) : (
+        <p className="text-muted-foreground text-meta" data-testid="free-mode-hint">
+          Select text, then tap it to tag.
+        </p>
+      )}
       <div
         ref={ref}
         data-testid="text-passage"

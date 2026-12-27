@@ -44,6 +44,8 @@ export function answersForScoring(
 export function TrapPicker({
   options,
   picked,
+  answer,
+  alsoAccepted,
   onPick,
   disabled,
   label,
@@ -51,11 +53,14 @@ export function TrapPicker({
 }: {
   options: ReframeAnswer[];
   picked: ReframeAnswer | undefined;
+  answer?: ReframeAnswer;
+  alsoAccepted?: readonly ReframeAnswer[];
   onPick: (a: ReframeAnswer) => void;
   disabled?: boolean;
   label: string;
   showQuestions: boolean;
 }) {
+  const revealed = answer != null && picked != null;
   return (
     <div
       className={cn(
@@ -68,6 +73,9 @@ export function TrapPicker({
       {options.map((a) => {
         const info = a === "realistic" ? REALISTIC_INFO : REFRAME_TAG_INFO[a];
         const isPicked = picked === a;
+        const isRightOption =
+          revealed &&
+          (a === answer || (a !== "realistic" && (alsoAccepted ?? []).includes(a)));
         return (
           <button
             key={a}
@@ -78,10 +86,16 @@ export function TrapPicker({
             onClick={() => onPick(a)}
             className={cn(
               "rounded-lg border px-3 py-2 text-left text-body disabled:cursor-default",
-              isPicked
-                ? "border-foreground bg-muted font-medium"
-                : "border-border hover:bg-muted",
-              a === "realistic" && !isPicked ? "border-dashed" : null,
+              revealed
+                ? isRightOption
+                  ? "border-foreground bg-muted font-medium"
+                  : isPicked
+                    ? "border-border text-muted-foreground line-through"
+                    : "border-border text-muted-foreground"
+                : isPicked
+                  ? "border-foreground bg-muted font-medium"
+                  : "border-border hover:bg-muted",
+              a === "realistic" && !isPicked && !isRightOption ? "border-dashed" : null,
             )}
           >
             <span className="block">{info.name}</span>

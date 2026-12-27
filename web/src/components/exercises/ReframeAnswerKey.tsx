@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Coaching, CoachingFooter, Row, Section, Stat, type Status } from "@/components/shared/AnswerKeyParts";
+import { YoursLine } from "@/components/shared/ClarityParts";
 import type { ReframeExerciseRow } from "@/lib/types/exercise";
 import type { AnalyticalCoachingStructured, CoachingStructured } from "@/lib/types/perspective";
 import type { ReframeResult, ReframeThoughtOutcome } from "@/lib/exercise/reframe-score";
@@ -90,32 +91,50 @@ export function ReframeAnswerKey({
 
         <Section title="Your balanced thought" hint={target ? `Rewriting: "${target.text}"` : undefined}>
           {result.rewriteCorrect === null ? (
-            <Row status="neutral" heading="What you wrote" quote={exercise.balancedThought?.trim() || "(nothing)"}>
+            <Row status="neutral" heading="What you wrote">
+              <YoursLine label="Your thought">
+                {exercise.balancedThought?.trim() || "(nothing)"}
+              </YoursLine>
               {exercise.evidenceFor?.trim() ? (
-                <p className="text-muted-foreground">Evidence for: {exercise.evidenceFor.trim()}</p>
+                <p className="text-muted-foreground text-meta">Evidence for: {exercise.evidenceFor.trim()}</p>
               ) : null}
               {exercise.evidenceAgainst?.trim() ? (
-                <p className="text-muted-foreground">Evidence against: {exercise.evidenceAgainst.trim()}</p>
+                <p className="text-muted-foreground text-meta">Evidence against: {exercise.evidenceAgainst.trim()}</p>
               ) : null}
-              <p>
-                <span className="text-foreground font-medium">A reference version: </span>
-                {exercise.rewrite.balancedExample}
-              </p>
-              <Coaching item={items.get("rewrite")} fallback="" />
+              <div className="space-y-2 border-t border-border pt-3">
+                <p className="text-body text-foreground">
+                  <span className="font-medium">A reference version: </span>
+                  {exercise.rewrite.balancedExample}
+                </p>
+                <Coaching item={items.get("rewrite")} fallback="" />
+              </div>
             </Row>
           ) : (
             <Row
               status={result.rewriteCorrect ? "right" : "wrong"}
               heading={result.rewriteCorrect ? "You picked the balanced thought" : "Another option is more balanced"}
-              quote={exercise.rewriteChoice != null ? exercise.rewrite.options[exercise.rewriteChoice] : undefined}
+              quote={
+                result.rewriteCorrect && exercise.rewriteChoice != null
+                  ? exercise.rewrite.options[exercise.rewriteChoice]
+                  : undefined
+              }
             >
               {!result.rewriteCorrect ? (
-                <p>
-                  <span className="text-foreground font-medium">Balanced: </span>
-                  {exercise.rewrite.options[exercise.rewrite.answerIndex]}
-                </p>
+                <div className="space-y-1">
+                  <p className="text-body text-foreground">
+                    <span className="font-medium">Balanced: </span>
+                    {exercise.rewrite.options[exercise.rewrite.answerIndex]}
+                  </p>
+                  <YoursLine wrong>
+                    {exercise.rewriteChoice != null
+                      ? exercise.rewrite.options[exercise.rewriteChoice]
+                      : "(none)"}
+                  </YoursLine>
+                </div>
               ) : null}
-              <Coaching item={items.get("rewrite")} fallback={exercise.rewrite.explanation} />
+              <div className="border-t border-border pt-3">
+                <Coaching item={items.get("rewrite")} fallback={exercise.rewrite.explanation} />
+              </div>
             </Row>
           )}
         </Section>

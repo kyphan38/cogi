@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Coaching, CoachingFooter, Row, Section, Stat, type Status } from "@/components/shared/AnswerKeyParts";
+import { YoursLine } from "@/components/shared/ClarityParts";
 import type { SystemsExerciseRow } from "@/lib/types/exercise";
 import type { AnalyticalCoachingStructured, CoachingStructured } from "@/lib/types/perspective";
 import { soundLinks, type SystemsResult } from "@/lib/exercise/systems-score";
@@ -94,9 +95,13 @@ export function SystemsAnswerKey({
                 aside={i.correct ? capitalize(IMPACT_LABELS[i.expected]) : undefined}
               >
                 {!i.correct ? (
-                  <p className="text-muted-foreground">
-                    You said {IMPACT_LABELS[i.user]}; the model says {IMPACT_LABELS[i.expected]}.
-                  </p>
+                  <div className="space-y-0.5">
+                    <p className="text-body text-foreground">
+                      <span className="font-medium">Model: </span>
+                      {capitalize(IMPACT_LABELS[i.expected])}
+                    </p>
+                    <YoursLine wrong>{capitalize(IMPACT_LABELS[i.user])}</YoursLine>
+                  </div>
                 ) : null}
                 <Coaching item={items.get(`node_${i.nodeId}`)} fallback="" />
               </Row>
@@ -110,9 +115,16 @@ export function SystemsAnswerKey({
               <Row
                 key={s.nodeId}
                 status={s.correct ? "right" : "wrong"}
-                heading={`${label(s.nodeId)} (through ${label(s.via)})`}
-                aside={s.correct ? "Same path as the model" : `Model: ${s.possibleVia.map(label).join(" or ") || "-"}`}
+                heading={
+                  s.correct
+                    ? `${label(s.nodeId)} (through ${label(s.via)})`
+                    : `${label(s.nodeId)}: through ${s.possibleVia.map(label).join(" or ") || "-"}`
+                }
+                aside={s.correct ? "Same path as the model" : undefined}
               >
+                {!s.correct ? (
+                  <YoursLine wrong>{`through ${label(s.via)}`}</YoursLine>
+                ) : null}
                 <Coaching item={items.get(`via_${s.nodeId}`)} fallback="" />
               </Row>
             ))}

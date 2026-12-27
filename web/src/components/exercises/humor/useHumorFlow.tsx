@@ -20,7 +20,7 @@ import type { PracticeLevel } from "@/lib/exercise/levels";
 import { FlowStep, FEEDBACK_STEP, PART_LABELS } from "@/components/exercises/humor/shared";
 
 /** A written reply shorter than this is not a reply yet. */
-const MIN_ANSWER_CHARS = 6;
+export const MIN_ANSWER_CHARS = 6;
 
 /** State, effects and actions of the Light replies flow; the steps only render. */
 export function useHumorFlow({

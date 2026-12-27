@@ -2,9 +2,10 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InlineSpinner } from "@/components/ui/inline-spinner";
+import { YoursLine } from "@/components/shared/ClarityParts";
 import { CountryKey, GeoMap, LineKey, type CountryState, type MapMarker } from "@/components/geo/GeoMap";
 import { cn } from "@/lib/utils";
 import {
@@ -259,20 +260,24 @@ export function CloseTheStrait({
 
       {step === "countries" && cp && game ? (
         <div className="space-y-3">
-          <p className="text-body font-medium text-foreground">
-            Guess first: the {cp.name} is closed. Which countries would be hit hardest? Pick every country you think depends
-            most on it.
+          <p className="text-lead font-medium text-foreground">
+            The {cp.name} is closed. Which countries are hit hardest?
           </p>
           <CountryChips ids={straitChoices(cp)} picked={picked} onToggle={toggle} />
-          <Button type="button" disabled={picked.size === 0} onClick={() => setStep("route")} data-testid="strait-next">
-            Next
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" disabled={picked.size === 0} onClick={() => setStep("route")} data-testid="strait-next">
+              Next
+            </Button>
+            <p className="text-meta text-muted-foreground tabular-nums">
+              {picked.size} picked (min 1)
+            </p>
+          </div>
         </div>
       ) : null}
 
       {step === "route" && cp && game ? (
         <div className="space-y-3">
-          <p className="text-body font-medium text-foreground">How would ships or oil get around it?</p>
+          <p className="text-lead font-medium text-foreground">How would ships or oil get around it?</p>
           <div className="grid gap-2" role="radiogroup" aria-label="The way around">
             {game.routeOptions.map((r) => (
               <button
@@ -291,39 +296,57 @@ export function CloseTheStrait({
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" onClick={() => setStep("countries")}>
               Back
             </Button>
             <Button type="button" disabled={!route} onClick={reveal} data-testid="strait-reveal">
               Show the answer
             </Button>
+            {!route ? (
+              <p className="text-meta text-muted-foreground">Pick one.</p>
+            ) : null}
           </div>
         </div>
       ) : null}
 
       {step === "reveal" && cp && game && result ? (
         <div className="space-y-4" data-testid="strait-answer">
-          <div className="space-y-1 text-body">
-            <p className="text-body font-medium text-foreground" data-testid="strait-score">
+          <div className="space-y-2 text-body">
+            <p className="text-lead font-medium text-foreground" data-testid="strait-score">
               You found {result.found.length} of {game.dependents.length}.
               {result.extra.length > 0 ? ` ${result.extra.length} of your picks ${result.extra.length === 1 ? "was" : "were"} not on the list.` : ""}
             </p>
-            <p className="flex items-start gap-1.5">
-              {result.routeCorrect ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> : <X className="mt-0.5 size-4 shrink-0" aria-hidden />}
-              <span>
-                The way around: {ALT_ROUTES[game.route].label}.{result.routeCorrect ? " You got it." : ""}
-              </span>
-            </p>
+            {result.routeCorrect ? (
+              <p className="flex items-start gap-1.5">
+                <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+                <span>
+                  The way around: {ALT_ROUTES[game.route].label}. You got it.
+                </span>
+              </p>
+            ) : (
+              <div className="space-y-1">
+                <p className="flex items-start gap-1.5 text-body text-foreground">
+                  <Check className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    <span className="font-medium">Right route: </span>
+                    {ALT_ROUTES[game.route].label}.
+                  </span>
+                </p>
+                <YoursLine label="Your route" wrong>
+                  {route ? ALT_ROUTES[route].label : "none"}
+                </YoursLine>
+              </div>
+            )}
           </div>
 
-          <div className="space-y-1 text-body">
+          <div className="space-y-1 border-t border-border pt-3 text-body">
             <p className="font-medium text-foreground">Who depends on it most: {names(game.dependents)}</p>
             <p>{game.dependentsWhy}</p>
             <SourceLinks sources={game.dependentsSources} />
           </div>
 
-          <div className="space-y-2 text-body">
+          <div className="space-y-2 border-t border-border pt-3 text-body">
             <p className="font-medium text-foreground">The way around</p>
             {game.detour.nauticalMiles || game.detour.days ? (
               <div className="grid grid-cols-2 gap-2">

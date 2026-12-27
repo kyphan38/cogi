@@ -20,7 +20,7 @@ import type { PracticeLevel } from "@/lib/exercise/levels";
 import { FlowStep, FEEDBACK_STEP, PART_LABELS } from "@/components/exercises/tricky/shared";
 
 /** A written answer shorter than this is not an answer yet. */
-const MIN_ANSWER_CHARS = 15;
+export const MIN_ANSWER_CHARS = 15;
 
 /** State, effects and actions of the Tricky questions flow; the steps only render. */
 export function useTrickyFlow({

@@ -100,13 +100,21 @@ export function WorkStep({
               </p>
             ) : null}
             {cfg.layout !== "one-by-one" ? (
-              <Button
-                type="button"
-                disabled={!thoughtsDone || !exercise.feeling}
-                onClick={() => save({ part: "reframe", spotLocked: true })}
-              >
-                Reframe a thought
-              </Button>
+              <div className="space-y-2">
+                {cfg.layout === "list" && !thoughtsDone ? (
+                  <p className="text-meta text-muted-foreground tabular-nums">
+                    {exercise.thoughts.filter((t) => exercise.answers?.[t.id] != null).length} of{" "}
+                    {exercise.thoughts.length} thoughts tagged
+                  </p>
+                ) : null}
+                <Button
+                  type="button"
+                  disabled={!thoughtsDone || !exercise.feeling}
+                  onClick={() => save({ part: "reframe", spotLocked: true })}
+                >
+                  Reframe a thought
+                </Button>
+              </div>
             ) : null}
             {!exercise.feeling ? (
               <p className="text-muted-foreground text-meta">

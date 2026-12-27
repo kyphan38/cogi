@@ -117,6 +117,8 @@ export function buildReframeViews(s: ReframeViewsInput) {
         <TrapPicker
           options={options}
           picked={picked}
+          answer={t.trap}
+          alsoAccepted={t.alsoAccepted}
           onPick={(a) => setAnswer(t.id, a)}
           disabled={picked != null}
           label={`Which trap is in: ${t.text}`}
@@ -125,7 +127,7 @@ export function buildReframeViews(s: ReframeViewsInput) {
         {picked != null ? (
           <>
             <p
-              className="flex items-start gap-2 text-body"
+              className="flex items-start gap-2 border-t border-border pt-3 text-body"
               data-testid="thought-feedback"
             >
               {right ? (

@@ -1,6 +1,8 @@
 "use client";
 
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { SystemsPerspectiveCompare } from "@/components/exercises/SystemsPerspectiveCompare";
+import { MIN_PERSPECTIVE_B_CHARS } from "@/components/exercises/systems/useSystemsWork";
 import { PerspectiveLoadingCard } from "@/components/shared/PerspectiveLoadingCard";
 import { Button } from "@/components/ui/button";
 import { InlineSpinner } from "@/components/ui/inline-spinner";
@@ -89,17 +91,24 @@ export function GeoPerspectiveStep({
                   );
                 })}
               </div>
-              <Button
-                type="button"
-                disabled={(exercise.predictedDirectB ?? []).length === 0}
-                onClick={() => {
-                  const next = { ...exercise, revealedB: true };
-                  setExercise(next);
-                  void putExercise(next);
-                }}
-              >
-                Show {exercise.perspectiveBName ?? "Actor B"}&apos;s view
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  disabled={(exercise.predictedDirectB ?? []).length === 0}
+                  onClick={() => {
+                    const next = { ...exercise, revealedB: true };
+                    setExercise(next);
+                    void putExercise(next);
+                  }}
+                >
+                  Show {exercise.perspectiveBName ?? "Actor B"}&apos;s view
+                </Button>
+                {(exercise.predictedDirectB ?? []).length === 0 ? (
+                  <p className="text-meta text-muted-foreground">
+                    Pick at least 1 part.
+                  </p>
+                ) : null}
+              </div>
             </div>
           ) : null}
           {exercise.revealedB &&
@@ -153,6 +162,10 @@ export function GeoPerspectiveStep({
                 onChange={(e) => setUserPerspectiveBNotes(e.target.value)}
                 placeholder="e.g. Different central hubs, reversed dependencies, who bears shock risk…"
               />
+              <MinCounter
+                count={userPerspectiveBNotes.trim().length}
+                min={MIN_PERSPECTIVE_B_CHARS}
+              />
             </div>
           ) : null}
           {loading ? <PerspectiveLoadingCard /> : null}
@@ -165,19 +178,25 @@ export function GeoPerspectiveStep({
             >
               Back
             </Button>
-            <Button
-              type="button"
-              disabled={loading}
-              onClick={() => void submitSwapAndPerspective()}
-            >
-              {loading ? (
-                <>
-                  <InlineSpinner /> Loading reflection…
-                </>
-              ) : (
-                "Submit and get AI reflection"
-              )}
-            </Button>
+            {!(
+              exercise.intendedConnectionsB &&
+              exercise.shockEventB &&
+              !exercise.revealedB
+            ) ? (
+              <Button
+                type="button"
+                disabled={loading}
+                onClick={() => void submitSwapAndPerspective()}
+              >
+                {loading ? (
+                  <>
+                    <InlineSpinner /> Loading reflection…
+                  </>
+                ) : (
+                  "Submit and get AI reflection"
+                )}
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>

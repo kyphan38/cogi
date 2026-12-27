@@ -23,21 +23,21 @@ export default function HistoryPerspectiveBody({
           <p className="text-foreground text-body font-medium">
             {vm.suitableFor}
           </p>
-          <ul className="list-none space-y-4 pl-0">
+          <ul className="list-none divide-y divide-border pl-0">
             {vm.blocks.map((b) => (
-              <li key={b.id} className="space-y-2">
+              <li key={b.id} className="space-y-2 py-3 first:pt-0">
                 {b.title ? (
                   <p className="text-foreground font-medium">{b.title}</p>
                 ) : null}
                 {b.userSnippet ? (
-                  <p className="border-l-2 pl-3 text-meta">
+                  <p className="text-muted-foreground border-l-2 pl-3 text-meta">
                     <span className="font-medium">You wrote / selected: </span>
                     {b.userSnippet}
                   </p>
                 ) : null}
                 <p className="whitespace-pre-wrap">{b.body}</p>
                 {b.remediation ? (
-                  <p className="whitespace-pre-wrap text-meta">
+                  <p className="border-t border-border pt-2 whitespace-pre-wrap text-body text-foreground">
                     <span className="font-medium">Stronger alternative: </span>
                     {b.remediation}
                   </p>
@@ -46,7 +46,7 @@ export default function HistoryPerspectiveBody({
             ))}
           </ul>
           {vm.openQuestions.length > 0 ? (
-            <div>
+            <div className="border-t border-border pt-3">
               <h4 className="text-foreground mb-2 font-medium">
                 Open questions
               </h4>

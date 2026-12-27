@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { QuickFeedbackParts } from "@/components/quick/QuickReview";
 import { useQuickQuestion } from "@/components/quick/useQuickQuestion";
 import { useSpeakRecorder } from "@/components/quick/useSpeakRecorder";
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { WORD_LINK } from "@/components/shared/Section";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { QUICK_ANSWER_MAX, QUICK_SPEAK_MAX_MS } from "@/lib/quick/schema";
 import { useLocalDraftSync } from "@/lib/storage/use-local-draft";
 
+const MIN_QUICK_CHARS = 10;
 const WORD = WORD_LINK.replace("text-meta", "text-body");
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -86,8 +88,11 @@ export default function QuickPage() {
             placeholder="Two to four sentences. Say what you think, and why."
             disabled={busy}
           />
+          {!rec.recording && !rec.timeUp ? (
+            <MinCounter count={answer.trim().length} min={MIN_QUICK_CHARS} />
+          ) : null}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Button type="button" onClick={() => void q.finish({ text: answer })} disabled={busy || answer.trim().length < 10}>
+            <Button type="button" onClick={() => void q.finish({ text: answer })} disabled={busy || answer.trim().length < MIN_QUICK_CHARS}>
               {q.sending ? "Reading…" : "Get feedback"}
             </Button>
             {rec.recording ? (

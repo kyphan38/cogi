@@ -44,7 +44,7 @@ Tracking open plan across 4 small commits (Phases 1a, 1b, 2, 3), aligned with
 
 ## Phases
 
-### Phase 1a: Shared Primitives and Real Bugs (in progress)
+### Phase 1a: Shared Primitives and Real Bugs (done, `6a79af9e`)
 - `components/shared/ClarityParts.tsx` (`MinCounter`, `VerdictLine`, `YoursLine`).
 - `lib/exercise/clarity-helpers.ts` + `clarity-helpers.test.ts`.
 - `EvaluativeMatrixBoard.tsx` (fix swapped X/Y headers, add tap/keyboard placement,
@@ -58,7 +58,7 @@ Tracking open plan across 4 small commits (Phases 1a, 1b, 2, 3), aligned with
   single-write SRS guard, visible prompt, dimmed/struck wrong pick, `text-lead` verdict).
 - `app/global-error.tsx` (`hover:bg-muted` on `Home` link).
 
-### Phase 1b: High-Priority Counters, Interactions, and Inverted Hierarchies (pending)
+### Phase 1b: High-Priority Counters, Interactions, and Inverted Hierarchies (done)
 - `CriteriaStep.tsx`, `EvaluativeStakeholderMappingCard.tsx`.
 - 10-char counters in `quick/page.tsx`, `NewExercise.tsx`, `NewExerciseSheet.tsx`.
 - `GeoPerspectiveStep.tsx`, `LearnFirst.tsx`, `reframe/steps/WorkStep.tsx`,

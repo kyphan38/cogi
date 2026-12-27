@@ -87,7 +87,7 @@ export function NextUp({
 
   const skipLink = next ? (
     <button type="button" className={WORD_LINK} onClick={() => onSkip(next.id)} disabled={busy} data-testid="track-skip">
-      skip
+      skip step
     </button>
   ) : null;
 

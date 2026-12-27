@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { TopicRows } from "@/components/dashboard/TopicRows";
+import { MinCounter } from "@/components/shared/ClarityParts";
 import { Section } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
 import { getSavedTopics, setSavedTopics } from "@/lib/db/saved-topics";
@@ -15,6 +16,7 @@ import {
   canStartOwnText,
   clearNewExerciseDraftText,
   isScenarioMode,
+  MIN_OWN_TEXT,
   NEW_EXERCISE_STATE_KEY,
   resolveOwnExerciseHref,
   type NewExerciseDraftState,
@@ -202,6 +204,8 @@ export function NewExercise() {
         </div>
         {!textMode ? (
           <p className="mt-2 text-meta text-muted-foreground">{TYPE_LABEL[mode!]} starts from a topic below.</p>
+        ) : !textReady ? (
+          <MinCounter count={text.trim().length} min={MIN_OWN_TEXT} className="mt-2" />
         ) : null}
 
         {showOptions ? (
