@@ -248,6 +248,7 @@ export interface SystemsFlowCanvasProps {
   referenceEdges?: SystemsIntendedConnection[];
   showReferenceOnly?: boolean;
   className?: string;
+  canvasClassName?: string;
 }
 
 export function SystemsFlowCanvas({
@@ -262,6 +263,7 @@ export function SystemsFlowCanvas({
   referenceEdges,
   showReferenceOnly = false,
   className,
+  canvasClassName,
 }: SystemsFlowCanvasProps) {
   const displayEdges = useMemo(() => {
     if (showReferenceOnly && referenceEdges?.length) {
@@ -333,7 +335,7 @@ export function SystemsFlowCanvas({
 
   return (
     <div className={cn("space-y-2", className)}>
-    <div className="h-[min(380px,60svh)] w-full rounded-md border bg-muted/20">
+    <div className={cn("h-[min(380px,60svh)] w-full rounded-md border bg-muted/20", canvasClassName)}>
       <ReactFlow
         className="h-full w-full"
         nodes={nodes}

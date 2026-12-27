@@ -17,7 +17,12 @@ import {
 import { Slider } from "@/components/ui/slider";
 import type { EvaluativeExerciseRow } from "@/lib/types/exercise";
 import { computeOptionEv } from "@/lib/analytics/calibration-evaluative";
-import { computeDisqualifiedOptions } from "@/lib/analytics/evaluative-dealbreaker";
+import {
+  computeDisqualifiedOptions,
+  DEALBREAKER_PASS_THRESHOLD,
+} from "@/lib/analytics/evaluative-dealbreaker";
+import { optionProbabilityPct } from "@/lib/exercise/clarity-helpers";
+import { cn } from "@/lib/utils";
 import { putExercise } from "@/lib/db/exercises";
 import type { EvaluativeFlowState } from "@/components/exercises/evaluative/useEvaluativeFlow";
 
@@ -72,6 +77,10 @@ export function EvaluateStep({
           ) : exercise.variant === "uncertainty" ? (
             <div className="space-y-6">
               {exercise.options.map((o) => {
+                const sumPct = optionProbabilityPct(
+                  o.outcomes,
+                  userProbabilities[o.id],
+                );
                 const ev = computeOptionEv(
                   o.outcomes.map((out) => ({
                     probability: userProbabilities[o.id]?.[out.id] ?? 0,
@@ -99,17 +108,33 @@ export function EvaluateStep({
                           }))
                         }
                         onPayoffChange={(payoff) =>
-                          setUserPayoffs((prev) => ({
-                            ...prev,
-                            [o.id]: { ...prev[o.id], [out.id]: payoff },
-                          }))
+                          setUserPayoffs((prev) => {
+                            const row = { ...(prev[o.id] ?? {}) };
+                            // Delete empty keys so undefined/NaN never reach Firestore.
+                            if (payoff === undefined) delete row[out.id];
+                            else row[out.id] = payoff;
+                            return { ...prev, [o.id]: row };
+                          })
                         }
                       />
                     ))}
-                    <p className="text-body font-medium">
-                      Your expected value:{" "}
-                      {ev === null ? "-" : `$${ev.toFixed(2)}`}
-                    </p>
+                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                      <p className="text-body font-medium tabular-nums">
+                        Your expected value:{" "}
+                        {ev === null ? "-" : `$${ev.toFixed(2)}`}
+                      </p>
+                      <p
+                        className={cn(
+                          "text-meta tabular-nums",
+                          sumPct !== 100
+                            ? "font-medium text-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        Probabilities: {sumPct}% / 100%
+                        {sumPct !== 100 ? " (needs 100%)" : ""}
+                      </p>
+                    </div>
                   </div>
                 );
               })}
@@ -140,13 +165,21 @@ export function EvaluateStep({
                           className="border p-2 text-left align-bottom sticky top-0 z-10 bg-card"
                         >
                           <div className="font-medium">{c.label}</div>
+                          {c.isDealbreaker ? (
+                            <p className="mt-0.5 text-meta font-medium text-foreground">
+                              Dealbreaker (needs &gt;= {DEALBREAKER_PASS_THRESHOLD})
+                            </p>
+                          ) : null}
                           <p className="text-muted-foreground mt-1 text-meta font-normal">
                             {c.description}
                           </p>
-                          <div className="mt-2 text-meta">Weight (1-5)</div>
+                          <div className="mt-2 text-meta font-normal tabular-nums">
+                            Weight: {criterionWeights[c.id] ?? 3}/5
+                          </div>
                           <Slider
                             min={1}
                             max={5}
+                            thumbLabel={`Weight for ${c.label}`}
                             value={[criterionWeights[c.id] ?? 3]}
                             onValueChange={(v) => {
                               const n = Array.isArray(v) ? (v[0] ?? 3) : v;
@@ -175,10 +208,13 @@ export function EvaluateStep({
                         </td>
                         {exercise.criteria.map((c) => (
                           <td key={c.id} className="border p-2 align-top">
-                            <div className="text-meta">Score (1-5)</div>
+                            <div className="text-meta tabular-nums">
+                              Score: {scores[o.id]?.[c.id] ?? 3}/5
+                            </div>
                             <Slider
                               min={1}
                               max={5}
+                              thumbLabel={`Score for ${o.title} on ${c.label}`}
                               value={[scores[o.id]?.[c.id] ?? 3]}
                               onValueChange={(v) => {
                                 const n = Array.isArray(v) ? (v[0] ?? 3) : v;
@@ -207,6 +243,13 @@ export function EvaluateStep({
             label="How confident are you in your evaluation?"
           />
           {loading ? <PerspectiveLoadingCard /> : null}
+          {exercise.variant === "matrix" ? (
+            <p className="text-meta text-muted-foreground tabular-nums">
+              {exercise.options.filter((o) => placements[o.id] != null).length} of{" "}
+              {exercise.options.length} placed
+              {!matrixReady() ? " - place every option to continue." : ""}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
@@ -225,7 +268,7 @@ export function EvaluateStep({
                       : { ...exercise, currentStep: 1 as const };
                 setExercise(updated);
                 void putExercise(updated);
-                setStep(0);
+                setStep(1);
               }}
             >
               Back

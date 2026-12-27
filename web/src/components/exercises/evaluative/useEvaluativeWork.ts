@@ -3,7 +3,7 @@
 import { useEffect, useMemo, type Dispatch, type SetStateAction } from "react";
 import { scoreEvaluative } from "@/lib/exercise/evaluative-score";
 import type { EvaluativeCriteriaFeedback, EvaluativeExerciseRow, EvaluativeMatrixRow, EvaluativeQuadrant, EvaluativeScoringRow, EvaluativeUncertaintyRow } from "@/lib/types/exercise";
-import { EVALUATIVE_UNCERTAINTY_PROBABILITY_EPSILON } from "@/lib/analytics/calibration-evaluative";
+import { isUncertaintyReady } from "@/lib/exercise/clarity-helpers";
 import type { useAiJob } from "@/lib/db/ai-jobs";
 import { patchExercise, putExercise } from "@/lib/db/exercises";
 import { getUserContext } from "@/lib/db/settings";
@@ -90,18 +90,7 @@ export function useEvaluativeWork(s: EvaluativeWorkInput) {
   const uncertaintyReady = () => {
     const ex = mergedUncertaintyExercise();
     if (!ex) return false;
-    return ex.options.every((o) => {
-      const probs = o.outcomes.map((out) => userProbabilities[o.id]?.[out.id]);
-      const payoffs = o.outcomes.map((out) => userPayoffs[o.id]?.[out.id]);
-      if (
-        probs.some((p) => typeof p !== "number") ||
-        payoffs.some((p) => typeof p !== "number")
-      ) {
-        return false;
-      }
-      const sum = probs.reduce<number>((a, b) => a + (b ?? 0), 0);
-      return Math.abs(sum - 1) <= EVALUATIVE_UNCERTAINTY_PROBABILITY_EPSILON;
-    });
+    return isUncertaintyReady(ex.options, userProbabilities, userPayoffs);
   };
 
   useEffect(() => {

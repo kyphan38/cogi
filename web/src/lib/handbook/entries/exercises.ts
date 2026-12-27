@@ -89,7 +89,7 @@ export const EXERCISE_ENTRIES: HandbookEntry[] = [
       "Write or pick your own criteria before you see the app's. Then compare.",
       "Place or score each option honestly. Do not pick the winner first and fit the numbers to it.",
       "In the feedback, look at the hidden criteria and the gaps in weight.",
-      "On a 2x2 board, an option with one of the two axes right counts as half right.",
+      "On a 2x2 board, drag an option or tap it and tap a quadrant. An option with one of the two axes right counts as half right.",
       "At the end, \"Take with you\" has a card for 1 or 2 decision ideas, picked from what you did. Each card shows how to spot it, what to ask, how to help someone else, the same idea in another part of life, and one thing to try this week.",
     ],
     levels: {

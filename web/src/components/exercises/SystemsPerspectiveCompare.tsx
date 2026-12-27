@@ -1,6 +1,7 @@
 "use client";
 
 import { SystemsFlowCanvas } from "@/components/exercises/SystemsFlowCanvas";
+import { buildImpactMap } from "@/lib/exercise/clarity-helpers";
 import type {
   SystemsIntendedConnection,
   SystemsNodeSpec,
@@ -41,6 +42,9 @@ export function SystemsPerspectiveCompare({
   shockEvent,
   shockEventB,
 }: SystemsPerspectiveCompareProps) {
+  const impactA = buildImpactMap(shockEvent);
+  const impactB = buildImpactMap(shockEventB);
+
   return (
     <div className="space-y-4">
       <div className="space-y-2">
@@ -51,7 +55,7 @@ export function SystemsPerspectiveCompare({
           onUserEdgesChange={() => {}}
           mode="readonly"
           nodeImpact={nodeImpact}
-          className="h-[min(220px,35svh)]"
+          canvasClassName="h-[min(220px,35svh)]"
         />
       </div>
 
@@ -63,10 +67,10 @@ export function SystemsPerspectiveCompare({
             userEdges={[]}
             onUserEdgesChange={() => {}}
             mode="readonly"
-            nodeImpact={nodeImpact}
+            nodeImpact={impactA}
             referenceEdges={intendedConnectionsA}
             showReferenceOnly
-            className="h-[min(220px,35svh)]"
+            canvasClassName="h-[min(220px,35svh)]"
           />
         </div>
         <div className="space-y-2">
@@ -76,10 +80,10 @@ export function SystemsPerspectiveCompare({
             userEdges={[]}
             onUserEdgesChange={() => {}}
             mode="readonly"
-            nodeImpact={nodeImpact}
+            nodeImpact={impactB}
             referenceEdges={intendedConnectionsB}
             showReferenceOnly
-            className="h-[min(220px,35svh)]"
+            canvasClassName="h-[min(220px,35svh)]"
           />
         </div>
       </div>

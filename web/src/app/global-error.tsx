@@ -32,7 +32,7 @@ export default function GlobalError({
           </button>
           <Link
             href="/"
-            className="rounded-md border border-input px-4 py-2 text-body font-medium text-foreground hover:bg-primary/90"
+            className="rounded-md border border-input px-4 py-2 text-body font-medium text-foreground hover:bg-muted"
           >
             Home
           </Link>
