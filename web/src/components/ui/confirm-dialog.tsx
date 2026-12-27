@@ -58,7 +58,7 @@ export function ConfirmDialog({
       role="alertdialog"
       onClose={onCancel}
       labelledBy={titleId}
-      panelClassName="max-w-sm rounded-xl p-5"
+      panelClassName="max-w-sm rounded-lg p-5"
     >
       <h3 id={titleId} className="mb-5 text-body font-medium leading-snug text-foreground">
         {title}

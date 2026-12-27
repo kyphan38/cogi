@@ -5,7 +5,7 @@
 export const HANDBOOK_SHORTCUTS: { title: string; rows: { keys: string; action: string }[] } = {
   title: "Shortcuts",
   rows: [
-    { keys: "Esc", action: "Close a pop-up window, or cancel a delete in Past exercises." },
+    { keys: "Esc", action: "Close a pop-up window, or cancel a delete in Exercises." },
     { keys: "Esc", action: "Close the domain list, or clear the text you selected in a passage." },
     { keys: "↑ ↓", action: "Domain list: move up and down." },
     { keys: "Enter", action: "Domain list: pick the marked item." },

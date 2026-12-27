@@ -23,7 +23,7 @@ export function whereItWent({
   const rows: WentRow[] = [
     {
       what: "1 exercise",
-      where: "Past exercises",
+      where: "Exercises",
       href: "/exercise/history",
       back: addDays(today, REDO_AFTER_DAYS),
       backLabel: "redo from",

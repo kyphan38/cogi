@@ -61,7 +61,7 @@ test.describe("Life situations", () => {
     expect(rows.map((r) => r.trackStepId)).toEqual(["t9-2"]);
   });
 
-  test("guided: learn first, one lens at a time, rank 3, feedback, saved, in History and My terms", async ({ page }) => {
+  test("guided: learn first, one lens at a time, rank 3, feedback, saved, in Exercises and Terms", async ({ page }) => {
     await start(page, "Guided");
     await learnFirst(page);
 
@@ -95,10 +95,12 @@ test.describe("Life situations", () => {
     await page.getByRole("button", { name: "Finish" }).click();
     await expect(page.getByText("Saved", { exact: true })).toBeVisible({ timeout: 15_000 });
 
-    await clickMainNavLink(page, "Memory", /\/exercise\/history/);
+    await clickMainNavLink(page, "History", /\/exercise\/history/);
     await page.getByRole("button", { name: /Criticized in a meeting/ }).first().click();
     await expect(page.getByTestId("judgment-answer-key")).toBeVisible();
-    await page.getByTestId("my-terms-link").click();
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await clickMainNavLink(page, "Terms", /\/terms/);
     await expect(page.getByTestId("terms-list")).toContainText("Circle of control");
   });
 

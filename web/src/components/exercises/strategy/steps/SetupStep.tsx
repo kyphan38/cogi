@@ -89,7 +89,7 @@ export function SetupStep({ s }: { s: StrategyFlowState }) {
                 aria-pressed={geoCaseId === c.id}
                 onClick={() => setGeoCaseId(geoCaseId === c.id ? null : c.id)}
                 className={cn(
-                  "rounded-xl border px-3 py-2 text-left text-body",
+                  "rounded-lg border px-3 py-2 text-left text-body",
                   geoCaseId === c.id
                     ? "border-foreground bg-primary text-primary-foreground"
                     : "border-border hover:bg-muted",

@@ -142,7 +142,7 @@ export function WorkStep({
                               })
                             }
                             className={cn(
-                              "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-body disabled:cursor-default",
+                              "flex items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-body disabled:cursor-default",
                               showRight
                                 ? "border-foreground bg-muted"
                                 : picked

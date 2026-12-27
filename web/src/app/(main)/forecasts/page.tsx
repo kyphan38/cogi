@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Section, WORD_LINK } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { FIGURE } from "@/components/ui";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -95,8 +96,18 @@ export default function ForecastsPage() {
   const done = forecasts ? resolvedForecasts(forecasts) : [];
 
   return (
-    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-12 px-4 pt-8 pb-24 sm:px-6">
-      <PageHeader title="Forecasts" sub="Guess a real event. Check it when the day comes." />
+    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-9 px-4 pt-8 pb-24 sm:px-6">
+      <div className="space-y-2">
+        <PageHeader title="Forecasts" sub="Guess a real event. Check it when the day comes." />
+        {forecasts && forecasts.length > 0 ? (
+          <p className="flex items-baseline gap-2.5">
+            <b className={FIGURE}>{open.length}</b>
+            <span className="text-body text-muted-foreground">
+              waiting · {done.length} resolved
+            </span>
+          </p>
+        ) : null}
+      </div>
 
       {error ? (
         <p className="text-body font-medium text-foreground" role="alert">

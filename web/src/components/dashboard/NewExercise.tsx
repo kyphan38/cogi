@@ -1,56 +1,45 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { TopicRows } from "@/components/dashboard/TopicRows";
 import { Section } from "@/components/shared/Section";
-import { cn } from "@/lib/utils";
-import { aiFetch, safeAiJson } from "@/lib/api/ai-fetch";
-import { PRACTICE_EXERCISE_TYPES, TYPE_LABEL } from "@/lib/exercise/exercise-mode-cards";
+import { Button } from "@/components/ui/button";
 import { getSavedTopics, setSavedTopics } from "@/lib/db/saved-topics";
+import { PRACTICE_EXERCISE_TYPES, TYPE_LABEL } from "@/lib/exercise/exercise-mode-cards";
 import { readSessionState, writeSessionState } from "@/lib/session-state";
 import { requestTopicIdeas } from "@/lib/topics/client";
 import { savedTopicKey, toggleSavedTopic, type SavedTopic } from "@/lib/topics/saved-topics";
 import {
+  canStartOwnText,
+  clearNewExerciseDraftText,
+  isScenarioMode,
+  NEW_EXERCISE_STATE_KEY,
+  resolveOwnExerciseHref,
+  type NewExerciseDraftState,
+} from "@/lib/topics/start-own";
+import {
   calibrationIdeas,
-  trickyIdeas,
-  humorIdeas,
   groupsForMode,
+  humorIdeas,
   TOPIC_GROUPS,
   topicGroupById,
+  trickyIdeas,
   type AiTopicMode,
   type TopicIdea,
 } from "@/lib/topics/topic-ideas";
-import { handoffFor, saveScenarioHandoff, SCENARIO_MODES, type ScenarioMode } from "@/lib/topics/scenario-handoff";
 import type { ThinkingType } from "@/lib/types/exercise";
-
-type Recommendation = { mode: string; reason: string };
+import { cn } from "@/lib/utils";
 
 /** Rows shown before "more". */
 const FIRST_ROWS = 5;
-/** Own text shorter than this is too thin to build an exercise on. */
-const MIN_OWN_TEXT = 10;
-const STATE_KEY = "cogi:new-exercise";
 
 /** What the page shows, kept for this tab so Back restores it. */
-interface PageState {
-  text: string;
-  mode: ThinkingType | null;
-  groupId: string;
-  domain: string;
-  ideas: TopicIdea[] | null;
-}
-
-const topicHref = (idea: TopicIdea) =>
-  `/exercise/${idea.mode}?domain=${encodeURIComponent(idea.mode === "calibration" || idea.mode === "tricky" || idea.mode === "humor" ? idea.domain : idea.title)}`;
-
-const isScenarioMode = (m: string | null): m is ScenarioMode =>
-  m != null && (SCENARIO_MODES as readonly string[]).includes(m);
+type PageState = NewExerciseDraftState;
 
 const selectClass =
-  "h-9 w-full min-w-0 rounded-lg border border-border bg-card px-2.5 text-body text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "h-9 w-full min-w-0 rounded-lg border border-border bg-transparent px-2.5 text-body text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
 const WORD = "text-body text-muted-foreground transition-colors hover:text-foreground active:text-foreground";
 
@@ -102,7 +91,7 @@ export function NewExercise() {
   // Restore this tab's page after mount (the server has no sessionStorage).
   // A first visit loads topics once, so there is always something to pick.
   useEffect(() => {
-    const s = readSessionState<PageState>(STATE_KEY);
+    const s = readSessionState<PageState>(NEW_EXERCISE_STATE_KEY);
     if (s) {
       setText(s.text);
       setMode(s.mode);
@@ -124,7 +113,7 @@ export function NewExercise() {
 
   useEffect(() => {
     if (!ready) return;
-    writeSessionState(STATE_KEY, { text, mode, groupId, domain, ideas } satisfies PageState);
+    writeSessionState(NEW_EXERCISE_STATE_KEY, { text, mode, groupId, domain, ideas } satisfies PageState);
   }, [ready, text, mode, groupId, domain, ideas]);
 
   /** A filter changed: the old list no longer fits. */
@@ -142,26 +131,13 @@ export function NewExercise() {
     resetIdeas();
   };
 
-  const goWithText = (m: ScenarioMode) => {
-    const h = handoffFor(m, text);
-    saveScenarioHandoff(h);
-    router.push(`/exercise/${m}?source=${h.source}`);
-  };
-
   const start = async () => {
-    if (isScenarioMode(mode)) return goWithText(mode);
-    setStarting(true);
+    setStarting(!isScenarioMode(mode));
     setError(null);
     try {
-      const res = await aiFetch("/api/ai/recommend-mode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic: text.trim().slice(0, 1200) }),
-      });
-      const json = await safeAiJson<{ ok: boolean; recommendations?: Recommendation[]; error?: string }>(res);
-      const best = json.recommendations?.map((r) => r.mode).find(isScenarioMode);
-      if (!json.ok || !best) throw new Error(json.error || "Could not pick a mode.");
-      goWithText(best);
+      const href = await resolveOwnExerciseHref(text, mode);
+      clearNewExerciseDraftText();
+      router.push(href);
     } catch (e) {
       setStarting(false);
       setError({ message: e instanceof Error ? e.message : "Could not pick a mode.", retry: () => void start() });
@@ -180,23 +156,23 @@ export function NewExercise() {
   const savedKeys = new Set(saved.map(savedTopicKey));
   const savedHere = mode ? saved.filter((t) => t.mode === mode) : saved;
 
-  const textReady = text.trim().length >= MIN_OWN_TEXT;
+  const textReady = canStartOwnText(text, mode);
   const textMode = mode == null || isScenarioMode(mode);
   const listed = mode === "tricky" ? trickyIdeas() : mode === "humor" ? humorIdeas() : isCalibration ? calibrationIdeas() : ideas;
   const shown = listed && !showAll ? listed.slice(0, FIRST_ROWS) : listed;
 
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (textReady && textMode && !starting) void start();
+          if (textReady && !starting) void start();
         }}
       >
         <label htmlFor="own-topic" className="mb-2.5 block text-body font-medium">
           What do you want to think about?
         </label>
-        <div className="rounded-[10px] border border-input bg-card px-4 pt-3.5 pb-3 focus-within:border-foreground/40">
+        <div className="rounded-lg border border-border bg-transparent px-4 pt-3.5 pb-3 focus-within:border-input">
           <textarea
             id="own-topic"
             rows={3}
@@ -219,7 +195,7 @@ export function NewExercise() {
                 {showOptions ? "done" : "change"}
               </button>
             </p>
-            <Button type="submit" disabled={!textReady || !textMode || starting} data-testid="own-start">
+            <Button type="submit" disabled={!textReady || starting} data-testid="own-start">
               {starting ? "Finding a mode…" : "Start"}
             </Button>
           </div>
@@ -341,61 +317,5 @@ export function NewExercise() {
         </p>
       ) : null}
     </div>
-  );
-}
-
-/** Plain rows: title, mode and domain; "Use" and Save wait for the pointer. */
-function TopicRows({
-  ideas,
-  showMode,
-  savedKeys,
-  onToggleSave,
-  testId = "topic-list",
-}: {
-  ideas: TopicIdea[];
-  showMode: boolean;
-  savedKeys?: Set<string>;
-  onToggleSave: (idea: TopicIdea) => void;
-  testId?: string;
-}) {
-  return (
-    <ol className="border-b border-border" data-testid={testId}>
-      {ideas.map((idea) => {
-        const isSaved = savedKeys?.has(savedTopicKey(idea)) ?? false;
-        return (
-          <li key={`${idea.mode}-${idea.title}`} className="group/item flex min-w-0 items-center gap-2 border-t border-border">
-            <Link href={topicHref(idea)} className="group/row flex min-w-0 flex-1 items-center justify-between gap-4 py-3" data-testid="topic-row">
-              <span className="min-w-0">
-                <span className="block text-body">{idea.title}</span>
-                <span className="block text-meta text-muted-foreground">
-                  {showMode ? `${TYPE_LABEL[idea.mode] ?? idea.mode} · ` : ""}
-                  {idea.domain}
-                </span>
-              </span>
-              {/* Phones: the whole row is the tap target, so the word gives way to the title. */}
-              <span className="hidden shrink-0 text-body font-medium text-foreground opacity-0 transition-opacity after:ml-1 after:content-['›'] group-hover/row:opacity-100 group-focus-visible/row:opacity-100 sm:inline">
-                Use
-              </span>
-            </Link>
-            {savedKeys ? (
-              <button
-                type="button"
-                onClick={() => onToggleSave(idea)}
-                aria-label={isSaved ? `Remove "${idea.title}" from saved topics` : `Save "${idea.title}"`}
-                aria-pressed={isSaved}
-                title={isSaved ? "Saved" : "Save for later"}
-                className={cn(
-                  "shrink-0 rounded p-1.5 text-meta text-muted-foreground transition-opacity hover:text-foreground focus-visible:opacity-100",
-                  isSaved ? "text-foreground opacity-100" : "opacity-0 group-hover/item:opacity-100 [@media(hover:none)]:opacity-60",
-                )}
-                data-testid="topic-save"
-              >
-                {isSaved ? "Saved" : "Save"}
-              </button>
-            ) : null}
-          </li>
-        );
-      })}
-    </ol>
   );
 }

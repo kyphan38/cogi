@@ -105,7 +105,7 @@ test.describe("Geo Lab", () => {
     expect(asked).not.toContain(await page.getByTestId("quiz-question").textContent());
     await page.getByTestId("geo-back").click();
 
-    await clickMainNavLink(page, "Memory", /\/exercise\/history/);
+    await clickMainNavLink(page, "History", /\/exercise\/history/);
     await page.getByRole("button", { name: /Map quiz/ }).first().click();
     await expect(page.getByTestId("history-geo-quiz")).toContainText("Map quiz: 3 of 5");
   });
@@ -146,7 +146,7 @@ test.describe("Geo Lab", () => {
     await expect(page.getByTestId("strait-data")).toContainText("20.9 million barrels a day");
     await expect(page.getByTestId("strait-data")).toContainText("Not a top user · you picked it");
 
-    await clickMainNavLink(page, "Memory", /\/exercise\/history/);
+    await clickMainNavLink(page, "History", /\/exercise\/history/);
     await page.getByRole("button", { name: /Close the strait: Strait of Hormuz/ }).first().click();
     await expect(page.getByTestId("history-geo-strait")).toContainText("Found: China, India");
     await expect(page.getByTestId("history-geo-strait")).toContainText("Mock note");

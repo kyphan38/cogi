@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFlip } from "@/lib/hooks/useFlip";
 import { useRowMotion } from "@/lib/hooks/useRowMotion";
@@ -44,8 +44,8 @@ export function useHistoryPage() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailEx, setDetailEx] = useState<Exercise | null>(null);
-  // The review sits far below the activity grid: scroll to it once it loads.
-  const scrollToReview = useRef(false);
+  const [detailError, setDetailError] = useState(false);
+  const [detailAttempt, setDetailAttempt] = useState(0);
 
   const [pendingDelete, setPendingDelete] = useState<{
     id: string;
@@ -158,49 +158,52 @@ export function useHistoryPage() {
     if (!selectedId) {
       startTransition(() => {
         setDetailEx(null);
+        setDetailError(false);
       });
       return;
     }
     let cancelled = false;
+    startTransition(() => {
+      setDetailError(false);
+    });
     void (async () => {
-      const ex = await getExercise(selectedId);
-      if (cancelled) return;
-      startTransition(() => {
-        setDetailEx(ex ?? null);
-      });
+      try {
+        const ex = await getExercise(selectedId);
+        if (cancelled) return;
+        startTransition(() => {
+          setDetailEx(ex ?? null);
+          setDetailError(!ex);
+        });
+      } catch {
+        if (cancelled) return;
+        startTransition(() => {
+          setDetailEx(null);
+          setDetailError(true);
+        });
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [selectedId]);
+  }, [selectedId, detailAttempt]);
 
-  useEffect(() => {
-    if (!pendingDelete) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setPendingDelete(null);
-        setDeletePhrase("");
-        setDeleteErr(null);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pendingDelete]);
-
-  useEffect(() => {
-    if (!detailEx || !scrollToReview.current) return;
-    scrollToReview.current = false;
-    document.getElementById("history-review")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [detailEx]);
+  const retryDetail = () => {
+    setDetailError(false);
+    setDetailAttempt((n) => n + 1);
+  };
 
   const openFromActivity = (id: string) => {
-    scrollToReview.current = true;
-    if (id === selectedId && detailEx) {
-      scrollToReview.current = false;
-      document.getElementById("history-review")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
     setSelectedId(id);
+  };
+
+  const closeReview = () => {
+    setSelectedId(null);
+    if (openExerciseId && typeof window !== "undefined" && window.location.pathname === "/exercise/history") {
+      const next = new URLSearchParams(searchParams.toString());
+      next.delete("openExercise");
+      const qs = next.toString();
+      router.replace(qs ? `/exercise/history?${qs}` : "/exercise/history", { scroll: false });
+    }
   };
 
   const selected = useMemo(
@@ -228,7 +231,7 @@ export function useHistoryPage() {
     try {
       await deleteExercise(pendingDelete.id);
       if (selectedId === pendingDelete.id) {
-        setSelectedId(null);
+        closeReview();
       }
       closeDeleteDialog();
       showToast("Exercise removed from your account.", "success");
@@ -256,9 +259,12 @@ export function useHistoryPage() {
     setFiltersOpen,
     selectedId,
     setSelectedId,
+    closeReview,
     openFromActivity,
     detailEx,
     setDetailEx,
+    detailError,
+    retryDetail,
     pendingDelete,
     setPendingDelete,
     deletePhrase,

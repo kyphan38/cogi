@@ -344,7 +344,7 @@ export function useCalibrationFlow({
                   aria-checked={a?.choice === oi}
                   onClick={() => setAnswer(item.id, { choice: oi as 0 | 1 })}
                   className={cn(
-                    "rounded-xl border px-3 py-2.5 text-left text-body",
+                    "rounded-lg border px-3 py-2.5 text-left text-body",
                     a?.choice === oi
                       ? "border-foreground bg-muted font-medium"
                       : "border-border hover:bg-muted",

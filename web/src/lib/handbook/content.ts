@@ -48,7 +48,7 @@ export const HANDBOOK_START: { title: string; steps: string[]; rhythm: string } 
     "Write one line in \"What will you take away?\" at the end. It makes the lesson stick.",
     "Then write where you will use it this week. A week later, Today asks if you did.",
     "When the app suggests a higher level, try it. If it feels too hard, go back - that is normal.",
-    "The top bar has four groups: Practice (do exercises), Labs (maps, simulators, briefs), Memory (past exercises, terms, forecasts) and Guide (this Handbook, Settings). The row under it shows the pages of the group you are in.",
+    "The top bar has four groups: Practice (do exercises), Labs (maps, simulators, briefs), History (exercises, terms, forecasts) and Guide (this Handbook, Settings). The row under it shows the pages of the group you are in.",
     "Some steps show a short hint. It shows in full 3 times, then in a few words, then it goes away. Settings > Hints can show them again.",
     "After Finish, \"Where this went\" shows when the exercise comes back: your plan on Today in 7 days, a redo after 30 days.",
   ],

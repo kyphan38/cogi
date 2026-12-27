@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leavingItems, reducedMotion, rowChanges } from "./motion";
+import { dragOffset, leavingItems, reducedMotion, rowChanges, sheetShouldClose } from "./motion";
 
 const a = { id: "a" };
 const b = { id: "b" };
@@ -44,5 +44,24 @@ describe("rowChanges", () => {
       added: ["a", "b", "c", "d"],
       removed: [],
     });
+  });
+});
+
+describe("sheetShouldClose", () => {
+  it("closes past a quarter of the height", () => {
+    expect(sheetShouldClose(101, 400, 0)).toBe(true);
+    expect(sheetShouldClose(99, 400, 0)).toBe(false);
+  });
+  it("closes on a fast downward flick", () => {
+    expect(sheetShouldClose(30, 400, 0.6)).toBe(true);
+    expect(sheetShouldClose(30, 400, 0.4)).toBe(false);
+  });
+});
+
+describe("dragOffset", () => {
+  it("follows downward drags 1:1 and dampens upward drags", () => {
+    expect(dragOffset(40)).toBe(40);
+    expect(dragOffset(0)).toBe(0);
+    expect(dragOffset(-50)).toBe(-10);
   });
 });

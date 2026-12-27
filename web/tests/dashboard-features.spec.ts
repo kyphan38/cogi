@@ -21,7 +21,10 @@ test.describe("Home page - resume and navigation", () => {
 
   test("shows one primary New exercise action that opens the picker", async ({ page }) => {
     await gotoAuthenticated(page, "/");
-    await page.getByRole("main").getByRole("link", { name: "New exercise" }).click();
+    await page.getByRole("main").getByRole("button", { name: /New exercise/ }).click();
+    const dialog = page.getByRole("dialog", { name: "New exercise" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("link", { name: "Browse topic ideas" }).click();
     await page.waitForURL("/reasoning", { timeout: 15_000 });
   });
 
@@ -141,7 +144,7 @@ test.describe("AppTopNav navigation", () => {
     await gotoAuthenticated(page, "/");
     const nav = page.getByRole("navigation", { name: "Main" });
     await expect(nav.getByRole("link")).toHaveText([
-      "cogi", "Practice", "Labs", "Memory", "Guide",
+      "cogi", "Practice", "Labs", "History", "Guide",
       "Today", "5-minute question", "Tracks", "New exercise",
     ]);
   });
@@ -167,7 +170,7 @@ test.describe("AppTopNav navigation", () => {
       ["/tracks", "Practice", "Tracks"],
       ["/geo", "Labs", "Geo Lab"],
       ["/simulators", "Labs", "Simulators"],
-      ["/terms", "Memory", "My terms"],
+      ["/terms", "History", "Terms"],
       ["/reasoning", "Practice", "New exercise"],
       ["/exercise/evaluative", "Practice", "Evaluative"],
     ] as const) {
@@ -197,7 +200,7 @@ test.describe("AppTopNav navigation", () => {
 
   test("navigating to /exercise/history via nav link", async ({ page }) => {
     await gotoAuthenticated(page, "/");
-    await clickMainNavLink(page, "Memory", "/exercise/history");
+    await clickMainNavLink(page, "History", "/exercise/history");
   });
 
   test("nav bar persists across route transitions", async ({ page }) => {
@@ -208,7 +211,7 @@ test.describe("AppTopNav navigation", () => {
     await clickMainNavLink(page, "Settings", "/settings");
     await expect(nav).toBeVisible();
 
-    await clickMainNavLink(page, "Memory", "/exercise/history");
+    await clickMainNavLink(page, "History", "/exercise/history");
     await expect(nav).toBeVisible();
 
     await clickMainNavLink(page, "Practice", "/");

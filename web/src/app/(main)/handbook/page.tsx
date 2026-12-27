@@ -20,7 +20,7 @@ function List({ items }: { items: string[] }) {
 
 function EntryBody({ entry }: { entry: HandbookEntry }) {
   return (
-    <div className="fade-in space-y-4 px-4 pb-4 text-body leading-relaxed" data-testid="handbook-entry-body">
+    <div className="fade-in space-y-4 pb-4 text-body leading-relaxed" data-testid="handbook-entry-body">
       <section className="space-y-1">
         <h3 className="text-foreground font-medium">What you get</h3>
         <List items={entry.benefits} />
@@ -61,7 +61,7 @@ function EntryRow({ entry, open, onToggle }: { entry: HandbookEntry; open: boole
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="group/entry flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
+        className="group/entry flex w-full items-start justify-between gap-4 py-3 text-left"
       >
         <span className="min-w-0">
           <span className="block text-body font-medium text-foreground">{entry.title}</span>
@@ -152,7 +152,7 @@ export default function HandbookPage() {
       {HANDBOOK_GROUPS.map((g) => (
         <section key={g.id}>
           <h2 className="mb-3 text-lead font-semibold tracking-tight">{g.title}</h2>
-          <div className="-mx-4 border-b border-border sm:mx-0 sm:rounded-lg sm:border-x sm:bg-card">
+          <div className="border-b border-border">
             {HANDBOOK_ENTRIES.filter((e) => e.group === g.id).map((e) => (
               <EntryRow key={e.id} entry={e} open={openIds.has(e.id)} onToggle={() => toggle(e.id)} />
             ))}

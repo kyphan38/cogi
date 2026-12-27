@@ -75,9 +75,9 @@ export function SemanticTagPicker({
             aria-pressed={selected ? isSelected : undefined}
             onClick={() => onSelect(tag)}
             className={cn(
-              "flex gap-2.5 rounded-xl border px-3 py-2.5 text-left text-body text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50",
+              "flex gap-2.5 rounded-lg border px-3 py-2.5 text-left text-body text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50",
               geo ? "items-center" : "flex-col items-start gap-0.5",
-              isSelected ? "border-foreground bg-muted" : "border-border bg-card",
+              isSelected ? "border-foreground bg-muted" : "border-border bg-transparent",
             )}
           >
             {marker ? (

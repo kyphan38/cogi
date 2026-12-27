@@ -283,7 +283,7 @@ export function HighlightTag({
       data-testid="tag-picker-region"
       role="dialog"
       aria-label={editing ? "Change the tag" : "Pick a tag for selection"}
-      className="fixed z-[200] flex flex-col overflow-hidden rounded-2xl border border-border bg-card"
+      className="fixed z-[200] flex flex-col overflow-hidden rounded-lg border border-border bg-card"
       style={popoverStyle}
       onMouseDown={(e) => e.preventDefault()}
     >

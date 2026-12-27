@@ -33,3 +33,17 @@ export function rowChanges(
   const removed = prevIds.filter((id) => !after.has(id));
   return added.length + removed.length > maxDelta ? null : { added, removed };
 }
+
+/** Close a sheet when dragged past a quarter of its height, or flicked fast. */
+export function sheetShouldClose(
+  dy: number,
+  height: number,
+  velocityPxPerMs: number,
+): boolean {
+  return dy > height * 0.25 || velocityPxPerMs > 0.5;
+}
+
+/** Dragging a sheet up past the top resists movement. */
+export function dragOffset(dy: number): number {
+  return dy >= 0 ? dy : dy * 0.2;
+}

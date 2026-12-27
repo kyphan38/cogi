@@ -35,11 +35,10 @@ export const NAV_GROUPS = [
   },
   {
     href: "/exercise/history",
-    label: "Memory",
+    label: "History",
     pages: [
-      { href: "/exercise/history", label: "Past exercises" },
-      { href: "/terms/review", label: "Review terms" },
-      { href: "/terms", label: "My terms" },
+      { href: "/exercise/history", label: "Exercises" },
+      { href: "/terms", label: "Terms" },
       { href: "/forecasts", label: "Forecasts" },
     ],
   },
@@ -59,6 +58,8 @@ export interface NavPlace {
   page: NavPage | null;
   /** An exercise being done: shown after Today in the Practice row. */
   exercise?: string;
+  /** A sub-flow shown right after its parent page in row 2 (e.g. Review after Terms). */
+  sub?: { afterHref: string; label: string };
 }
 
 const clean = (pathname: string | null) =>
@@ -67,9 +68,18 @@ const clean = (pathname: string | null) =>
 /** Where a path sits in the nav: its group, its page, and an open exercise. */
 export function navPlace(pathname: string | null): NavPlace {
   const path = clean(pathname);
-  const [practice] = NAV_GROUPS;
+  const practice = NAV_GROUPS.find((g) => g.label === "Practice") ?? NAV_GROUPS[0];
+  const history = NAV_GROUPS.find((g) => g.label === "History") ?? NAV_GROUPS[2];
 
-  // Exact match first: "/terms" and "/terms/review" are both pages.
+  if (path === "/terms/review") {
+    return {
+      group: history,
+      page: null,
+      sub: { afterHref: "/terms", label: "Review" },
+    };
+  }
+
+  // Exact match first: "/terms" and "/terms/review" are both under History.
   for (const group of NAV_GROUPS) {
     const page = group.pages.find((p) => p.href === path);
     if (page) return { group, page };

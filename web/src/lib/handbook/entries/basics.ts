@@ -17,7 +17,7 @@ export const BASICS_ENTRIES: HandbookEntry[] = [
       "Do the work. Your answers save by themselves, so you can stop and come back from Today > In progress.",
       "Do not want to finish one? Tap Discard next to it in Continue (on a computer, it shows when you point at the row).",
       "Before feedback, set how sure you are. Later, compare it with your result.",
-      "Finish with one takeaway line and, if you like, where you will use it this week. Memory > Past exercises keeps everything.",
+      "Finish with one takeaway line and, if you like, where you will use it this week. History > Exercises keeps everything.",
     ],
     tips: [
       "Do not rush to the feedback. The thinking you do first is the practice.",
@@ -92,8 +92,8 @@ export const BASICS_ENTRIES: HandbookEntry[] = [
       "Clue: the words in the text that point to it, and what kind of signal they are. Learn to notice these.",
       "Next time, ask: the question to ask yourself in a new situation. This is the part to remember.",
       "Take with you: one or two lessons for the next exercise.",
-      "Analytical only: press \"Go deeper\" under a row for a longer explanation. It is saved, so it opens again in Past exercises for free.",
-      "In Past exercises, tap a day on the activity grid to see what you did that day: type, level, score and the main miss. Tap a row to open its review.",
+      "Analytical only: press \"Go deeper\" under a row for a longer explanation. It is saved, so it opens again in Exercises for free.",
+      "In Exercises, tap a day on the activity grid to see what you did that day: type, level, score and the main miss. Tap a row to open its review.",
     ],
     tips: [
       "For judgment calls (weights, life situations), the app says \"close\" or \"different\", never \"wrong\". The model is a reference, not the only answer.",

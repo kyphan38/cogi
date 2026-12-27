@@ -113,7 +113,7 @@ export default function TermReviewPage() {
         <div className="space-y-3" data-testid="term-review-empty">
           <p className="text-body">Nothing to review today.</p>
           <Link className="text-body font-medium text-foreground" href="/terms">
-            My terms
+            Terms
           </Link>
         </div>
       ) : finished ? (
@@ -128,7 +128,7 @@ export default function TermReviewPage() {
               </Button>
             ) : null}
             <Link href="/terms" className={buttonVariants({ variant: "secondary" })}>
-              My terms
+              Terms
             </Link>
           </div>
         </div>
@@ -160,7 +160,7 @@ export default function TermReviewPage() {
                         answer(c.key === target.key);
                       }}
                       className={cn(
-                        "flex items-start gap-2 rounded-xl border px-3 py-2.5 text-left text-body disabled:cursor-default",
+                        "flex items-start gap-2 rounded-lg border px-3 py-2.5 text-left text-body disabled:cursor-default",
                         isAnswer ? "border-foreground bg-muted" : isPicked ? "border-foreground/40" : "border-border hover:bg-muted",
                       )}
                     >

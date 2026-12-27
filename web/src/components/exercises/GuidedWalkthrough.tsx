@@ -83,12 +83,12 @@ function MainClaimStep({
               disabled={picked != null}
               onClick={() => setPicked(i)}
               className={cn(
-                "flex items-start gap-2 rounded-xl border px-3 py-2.5 text-left text-body transition-colors disabled:cursor-default",
+                "flex items-start gap-2 rounded-lg border px-3 py-2.5 text-left text-body transition-colors disabled:cursor-default",
                 isAnswer
                   ? "border-foreground bg-muted"
                   : isPicked
-                    ? "border-foreground/40 bg-card"
-                    : "border-border bg-card hover:bg-muted",
+                    ? "border-foreground/40 bg-transparent"
+                    : "border-border bg-transparent hover:bg-muted",
               )}
             >
               {isAnswer ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> : null}
@@ -244,7 +244,7 @@ export function GuidedWalkthrough({
                     key={tag}
                     type="button"
                     onClick={() => answer(tag)}
-                    className="flex flex-col items-start gap-0.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-body hover:bg-muted"
+                    className="flex flex-col items-start gap-0.5 rounded-lg border border-border bg-transparent px-3 py-2.5 text-left text-body hover:bg-muted"
                   >
                     <span className="font-medium">{TAG_LABELS[tag].label}</span>
                     <span className="text-meta text-muted-foreground">{TAG_CHECK_QUESTIONS[tag]}</span>

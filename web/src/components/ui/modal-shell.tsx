@@ -64,7 +64,7 @@ export function ModalShell({
   return (
     <div
       className={cn(
-        "cogi-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm",
+        "cogi-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4",
         leaving && "is-leaving pointer-events-none",
       )}
       role="presentation"
@@ -77,7 +77,7 @@ export function ModalShell({
         aria-modal="true"
         aria-labelledby={labelledBy}
         className={cn(
-          "cogi-modal-panel w-full max-w-md rounded-2xl border border-border bg-card p-5",
+          "cogi-modal-panel w-full max-w-md rounded-lg border border-border bg-card p-5",
           panelClassName,
           leaving && "is-leaving",
         )}

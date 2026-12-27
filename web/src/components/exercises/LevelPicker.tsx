@@ -1,5 +1,6 @@
 "use client";
 
+import { CHOICE, choiceClass } from "@/components/ui";
 import { PRACTICE_LEVELS, LEVEL_LABELS, type PracticeLevel } from "@/lib/exercise/levels";
 import { cn } from "@/lib/utils";
 
@@ -29,8 +30,9 @@ export function LevelPicker({
               aria-pressed={active}
               onClick={() => onChange(level)}
               className={cn(
-                "flex flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition-[color,background-color,border-color,scale] duration-150 active:scale-[0.99]",
-                active ? "border-foreground bg-muted" : "border-border bg-card hover:bg-muted",
+                CHOICE,
+                "flex flex-col items-start gap-1",
+                choiceClass(active),
               )}
             >
               <span className="text-body font-medium text-foreground">{LEVEL_LABELS[level]}</span>

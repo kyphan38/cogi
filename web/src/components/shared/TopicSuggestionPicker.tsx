@@ -3,9 +3,7 @@
 import { useState } from "react";
 import { useTopicSuggestions } from "@/lib/hooks/useTopicSuggestions";
 import type { PracticedTopicArea } from "@/lib/types/practiced-topic";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { InlineSpinner } from "@/components/ui/inline-spinner";
 import { cn } from "@/lib/utils";
@@ -73,31 +71,35 @@ export function TopicSuggestionPicker({ area, kind, seedSuggestions, onPick }: T
       ) : null}
 
       {loadingInitial ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul className="divide-y divide-border border-y border-border" aria-hidden>
           {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="h-24 breathe rounded-2xl border border-border bg-card" />
+            <li key={i} className="breathe py-3 space-y-2">
+              <div className="h-4 w-2/3 rounded bg-muted" />
+              <div className="h-3 w-1/2 rounded bg-muted" />
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
-        <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", fresh && "rise-list")}>
+        <div className={cn("border-b border-border", fresh && "rise-list")}>
           {(seedSuggestions ?? []).map((s) => (
             <button
               key={`seed-${s.title}`}
               type="button"
               disabled={disabled}
               onClick={() => void handlePick({ title: s.title, scenarioId: s.scenarioId })}
-              className="text-left transition-transform duration-100 enabled:active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+              className={cn(
+                "group/row flex w-full min-w-0 items-center justify-between gap-4 border-t border-border py-3 text-left transition-colors hover:bg-muted/30 disabled:cursor-not-allowed disabled:opacity-50",
+                pickingTitle === s.title && "bg-muted/50",
+              )}
             >
-              <Card variant="boxed" className={cn("h-full gap-2 transition-colors hover:border-input", pickingTitle === s.title && "border-foreground/40")}>
-                <CardContent className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="positive">{s.badge ?? "Verified scenario"}</Badge>
-                    {pickingTitle === s.title ? <InlineSpinner /> : null}
-                  </div>
-                  <p className="text-body font-medium">{s.title}</p>
-                  {s.blurb ? <p className="text-muted-foreground text-meta">{s.blurb}</p> : null}
-                </CardContent>
-              </Card>
+              <span className="min-w-0 space-y-0.5">
+                <span className="block text-body font-medium text-foreground">{s.title}</span>
+                {s.blurb ? <span className="block text-meta text-muted-foreground">{s.blurb}</span> : null}
+                <span className="block text-label uppercase text-muted-foreground">{s.badge ?? "Verified scenario"}</span>
+              </span>
+              <span className="shrink-0 text-meta text-muted-foreground after:ml-1 after:content-['›'] group-hover/row:text-foreground">
+                {pickingTitle === s.title ? <InlineSpinner /> : "Use"}
+              </span>
             </button>
           ))}
 
@@ -107,22 +109,24 @@ export function TopicSuggestionPicker({ area, kind, seedSuggestions, onPick }: T
               type="button"
               disabled={disabled}
               onClick={() => void handlePick({ title: s.title })}
-              className="text-left transition-transform duration-100 enabled:active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+              className={cn(
+                "group/row flex w-full min-w-0 items-center justify-between gap-4 border-t border-border py-3 text-left transition-colors hover:bg-muted/30 disabled:cursor-not-allowed disabled:opacity-50",
+                pickingTitle === s.title && "bg-muted/50",
+              )}
             >
-              <Card variant="boxed" className={cn("h-full gap-2 transition-colors hover:border-input", pickingTitle === s.title && "border-foreground/40")}>
-                <CardContent className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="secondary">AI suggested</Badge>
-                    {pickingTitle === s.title ? (
-                      <span className="text-muted-foreground flex items-center gap-1 text-meta">
-                        <InlineSpinner /> Starting…
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-body font-medium">{s.title}</p>
-                  <p className="text-muted-foreground text-meta">{s.blurb}</p>
-                </CardContent>
-              </Card>
+              <span className="min-w-0 space-y-0.5">
+                <span className="block text-body font-medium text-foreground">{s.title}</span>
+                {s.blurb ? <span className="block text-meta text-muted-foreground">{s.blurb}</span> : null}
+              </span>
+              <span className="shrink-0 text-meta text-muted-foreground after:ml-1 after:content-['›'] group-hover/row:text-foreground">
+                {pickingTitle === s.title ? (
+                  <span className="inline-flex items-center gap-1">
+                    <InlineSpinner /> Starting…
+                  </span>
+                ) : (
+                  "Use"
+                )}
+              </span>
             </button>
           ))}
         </div>

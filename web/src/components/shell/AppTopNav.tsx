@@ -17,16 +17,23 @@ const word =
  * let row 2 scroll sideways. Sign out lives in Settings.
  */
 export function AppTopNav() {
-  const { group, page, exercise } = navPlace(usePathname());
+  const { group, page, exercise, sub } = navPlace(usePathname());
 
-  const rows = group.pages.flatMap((p) =>
-    exercise && p.href === "/"
-      ? [
-          { ...p, current: false },
-          { href: null, label: exercise, current: true },
-        ]
-      : [{ ...p, current: p.href === page?.href }],
-  );
+  const rows = group.pages.flatMap((p) => {
+    if (exercise && p.href === "/") {
+      return [
+        { ...p, current: false },
+        { href: null, label: exercise, current: true },
+      ];
+    }
+    if (sub && p.href === sub.afterHref) {
+      return [
+        { ...p, current: false },
+        { href: null, label: sub.label, current: true },
+      ];
+    }
+    return [{ ...p, current: p.href === page?.href }];
+  });
 
   return (
     <header className="mx-auto w-full max-w-3xl px-4 pt-[calc(env(safe-area-inset-top)+12px)] sm:px-6">

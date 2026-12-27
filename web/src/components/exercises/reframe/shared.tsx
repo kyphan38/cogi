@@ -77,7 +77,7 @@ export function TrapPicker({
             disabled={disabled}
             onClick={() => onPick(a)}
             className={cn(
-              "rounded-xl border px-3 py-2 text-left text-body disabled:cursor-default",
+              "rounded-lg border px-3 py-2 text-left text-body disabled:cursor-default",
               isPicked
                 ? "border-foreground bg-muted font-medium"
                 : "border-border hover:bg-muted",

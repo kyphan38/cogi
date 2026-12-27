@@ -240,7 +240,7 @@ export function GeoMap({
 
   return (
     <figure className="space-y-2" data-testid={testId}>
-      <div className="relative overflow-hidden rounded-xl border border-border bg-card">
+      <div className="relative overflow-hidden rounded-lg border border-border bg-card">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${MAP_WIDTH} ${height}`}

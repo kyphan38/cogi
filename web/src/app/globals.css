@@ -25,6 +25,10 @@
   --text-page--line-height: 1.25;
   --text-page--letter-spacing: -0.01em;
   --text-page--font-weight: 600;
+  --text-figure: 2.5rem;
+  --text-figure--line-height: 1;
+  --text-figure--letter-spacing: -0.03em;
+  --text-figure--font-weight: 600;
   --text-lead: 1.125rem;
   --text-lead--line-height: 1.5;
   --text-lead--font-weight: 500;
@@ -61,6 +65,7 @@
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
+  --color-sunk: var(--sunk);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
@@ -99,6 +104,7 @@
   --secondary-foreground: #262626;
   --muted: #f4f4f4;
   --muted-foreground: #555555;
+  --sunk: #ececec;
   --accent: #f4f4f4;
   --accent-foreground: #171717;
   --destructive: #171717;
@@ -156,6 +162,7 @@
     --secondary-foreground: #d4d4d4;
     --muted: #222222;
     --muted-foreground: #a3a3a3;
+    --sunk: #0a0a0a;
     --accent: #222222;
     --accent-foreground: #e8e8e8;
     --destructive: #e8e8e8;
@@ -208,6 +215,7 @@
   --secondary-foreground: #d4d4d4;
   --muted: #222222;
   --muted-foreground: #a3a3a3;
+  --sunk: #0a0a0a;
   --accent: #222222;
   --accent-foreground: #e8e8e8;
   --destructive: #e8e8e8;

@@ -76,14 +76,14 @@ describe("whereItWent", () => {
         r.where,
         r.back,
       ]),
-    ).toEqual([["Past exercises", "2026-12-27"]]);
+    ).toEqual([["Exercises", "2026-12-27"]]);
     expect(
       whereItWent({ today: "2026-11-27", usePlan: "standup" }).map((r) => [
         r.where,
         r.back,
       ]),
     ).toEqual([
-      ["Past exercises", "2026-12-27"],
+      ["Exercises", "2026-12-27"],
       ["Today", "2026-12-04"],
     ]);
   });

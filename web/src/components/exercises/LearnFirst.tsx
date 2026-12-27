@@ -106,7 +106,7 @@ export function LearnFirst({
                     disabled={picked != null}
                     onClick={() => onAnswer(ci, oi)}
                     className={cn(
-                      "flex items-start gap-2 rounded-xl border px-3 py-2.5 text-left text-body disabled:cursor-default",
+                      "flex items-start gap-2 rounded-lg border px-3 py-2.5 text-left text-body disabled:cursor-default",
                       isAnswer ? "border-foreground bg-muted" : isPicked ? "border-foreground/40" : "border-border hover:bg-muted",
                     )}
                   >

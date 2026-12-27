@@ -64,7 +64,7 @@ export function ActorCards({ ids, openFirst = false }: { ids?: ActorId[]; openFi
         <details
           key={a.id}
           open={openFirst && i === 0}
-          className="group rounded-xl border border-border bg-card px-3 py-2"
+          className="group rounded-lg border border-border bg-transparent px-3 py-2"
           data-testid={`actor-${a.id}`}
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-body font-medium text-foreground [&::-webkit-details-marker]:hidden">

@@ -356,7 +356,7 @@ export default function GeoLabPage() {
               key={c.id}
               type="button"
               onClick={() => setView({ kind: "timeline", caseId: c.id, startedAt: new Date().toISOString() })}
-              className="rounded-xl border border-border bg-card px-3 py-2 text-left text-body hover:bg-muted"
+              className="rounded-lg border border-border bg-transparent px-3 py-2 text-left text-body hover:bg-muted"
               data-testid={`timeline-option-${c.id}`}
             >
               <span className="block font-medium">{c.title}</span>

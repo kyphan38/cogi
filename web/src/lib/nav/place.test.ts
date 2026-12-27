@@ -4,7 +4,7 @@ import { NAV_GROUPS, navPlace } from "./place";
 
 const show = (path: string | null) => {
   const p = navPlace(path);
-  return `${p.group.label} / ${p.exercise ?? p.page?.label ?? "-"}`;
+  return `${p.group.label} / ${p.exercise ?? p.sub?.label ?? p.page?.label ?? "-"}`;
 };
 
 describe("navPlace", () => {
@@ -19,10 +19,10 @@ describe("navPlace", () => {
     expect(show("/geo")).toBe("Labs / Geo Lab");
     expect(show("/simulators/")).toBe("Labs / Simulators");
     expect(show("/briefs")).toBe("Labs / Briefs");
-    expect(show("/exercise/history")).toBe("Memory / Past exercises");
-    expect(show("/terms")).toBe("Memory / My terms");
-    expect(show("/terms/review")).toBe("Memory / Review terms");
-    expect(show("/forecasts")).toBe("Memory / Forecasts");
+    expect(show("/exercise/history")).toBe("History / Exercises");
+    expect(show("/terms")).toBe("History / Terms");
+    expect(show("/terms/review")).toBe("History / Review");
+    expect(show("/forecasts")).toBe("History / Forecasts");
     expect(show("/handbook")).toBe("Guide / Handbook");
     expect(show("/settings")).toBe("Guide / Settings");
   });

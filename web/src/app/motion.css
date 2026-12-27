@@ -75,6 +75,24 @@
   animation-delay: 200ms;
 }
 
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+.sheet-up {
+  animation: sheet-up 220ms var(--ease-soft) both;
+}
+
+@keyframes sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+.sheet-down {
+  animation: sheet-down 180ms ease-in both;
+}
+
 /* Keep last: the system "reduce motion" setting turns all of it off. */
 @media (prefers-reduced-motion: reduce) {
   *,

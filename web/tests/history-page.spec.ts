@@ -10,7 +10,7 @@ test.describe("History page - layout and structure", () => {
   test("renders heading and description", async ({ page }) => {
     await gotoAuthenticated(page, "/exercise/history");
     await expect(
-      page.getByRole("heading", { name: "Exercise history" }),
+      page.getByRole("heading", { name: "Exercises", level: 1 }),
     ).toBeVisible();
   });
 
@@ -36,9 +36,7 @@ test.describe("History page - layout and structure", () => {
     await expect(
       page.getByRole("heading", { name: "Filters" }),
     ).toBeVisible();
-    await expect(
-      page.getByText("Type", { exact: true }).locator("..").getByRole("combobox"),
-    ).toBeVisible();
+    await expect(page.getByLabel("Type")).toBeVisible();
     await expect(page.getByPlaceholder("e.g. DevOps")).toBeVisible();
     await expect(
       page.getByText("Completed on or after").locator("..").locator('input[type="date"]'),
@@ -51,11 +49,11 @@ test.describe("History page - layout and structure", () => {
   test("type filter offers the three exercise types", async ({ page }) => {
     await gotoAuthenticated(page, "/exercise/history");
     await page.getByRole("button", { name: "filters", exact: true }).click();
-    await page.getByText("Type", { exact: true }).locator("..").getByRole("combobox").click();
-    await expect(page.getByRole("option", { name: "All" })).toBeVisible();
-    await expect(page.getByRole("option", { name: "Analytical" })).toBeVisible();
-    await expect(page.getByRole("option", { name: "Systems" })).toBeVisible();
-    await expect(page.getByRole("option", { name: "Evaluative" })).toBeVisible();
+    const select = page.getByLabel("Type");
+    await expect(select.locator("option", { hasText: "All" })).toHaveCount(1);
+    await expect(select.locator("option", { hasText: "Analytical" })).toHaveCount(1);
+    await expect(select.locator("option", { hasText: "Systems" })).toHaveCount(1);
+    await expect(select.locator("option", { hasText: "Evaluative" })).toHaveCount(1);
   });
 
   test("can type in domain filter", async ({ page }) => {
@@ -144,8 +142,20 @@ test.describe("History page - activity grid", () => {
 
     await list.getByRole("button", { name: /Seeded day exercise/ }).click();
     await expect(page.getByRole("heading", { name: "Review" })).toBeInViewport();
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     await day.click();
     await expect(page.getByTestId("heatmap-day-list")).toHaveCount(0);
+  });
+
+  test("shows an error with Try again when the exercise fails to load", async ({ page }) => {
+    await gotoAuthenticated(page, "/exercise/history?openExercise=missing");
+    const dialog = page.getByRole("dialog", { name: "Review" });
+    await expect(dialog.getByRole("alert")).toContainText("Could not load this exercise.");
+    const retry = dialog.getByRole("button", { name: "Try again" });
+    await expect(retry).toBeVisible();
+    await retry.click();
+    await expect(dialog.getByRole("alert")).toContainText("Could not load this exercise.");
   });
 });

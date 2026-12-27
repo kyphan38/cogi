@@ -39,7 +39,7 @@ function Options({
           aria-checked={picked === i}
           onClick={() => onPick(i)}
           className={cn(
-            "rounded-xl border px-3 py-2 text-left text-body",
+            "rounded-lg border px-3 py-2 text-left text-body",
             picked === i ? "border-foreground bg-muted font-medium" : "border-border hover:bg-muted",
           )}
         >

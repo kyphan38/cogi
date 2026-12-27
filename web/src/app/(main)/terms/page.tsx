@@ -1,17 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { useExerciseLists, useTermStates } from "@/lib/hooks/useExerciseLists";
-import { collectTerms, type LearnedTerm } from "@/lib/exercise/terms";
-import { dueTerms, termStatus } from "@/lib/exercise/term-review";
-import { localDay, type ReviewStatus } from "@/lib/review/schedule";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { ankiFileName, termsToAnkiText } from "@/lib/exercise/terms-export";
-import { cn } from "@/lib/utils";
+import { useMemo, useState } from "react";
+
 import { PageHeader } from "@/components/shared/PageHeader";
+import { FIGURE, FIELD } from "@/components/ui";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { dueTerms, termStatus } from "@/lib/exercise/term-review";
+import { collectTerms, type LearnedTerm } from "@/lib/exercise/terms";
+import { ankiFileName, termsToAnkiText } from "@/lib/exercise/terms-export";
+import { useExerciseLists, useTermStates } from "@/lib/hooks/useExerciseLists";
+import { localDay, type ReviewStatus } from "@/lib/review/schedule";
+import { cn } from "@/lib/utils";
 
 const STATUS_LABEL: Record<ReviewStatus, string> = { due: "Due", learning: "Learning", known: "Known" };
 
@@ -25,7 +25,7 @@ function downloadForAnki(terms: LearnedTerm[], day: string) {
   URL.revokeObjectURL(url);
 }
 
-/** "My terms": every idea met in "Learn first", to look back over (PLAN-learning.md). */
+/** "Terms": every idea met in "Learn first", rendered as flat hairline rows. */
 export default function TermsPage() {
   const { value: lists, error: listsError } = useExerciseLists("TermsPage");
   const { value: states, error: statesError } = useTermStates();
@@ -45,60 +45,85 @@ export default function TermsPage() {
   const due = terms && states ? dueTerms(terms, states, today).length : 0;
 
   return (
-    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-12 px-4 pt-8 pb-24 sm:px-6">
-      <PageHeader
-        title="My terms"
-        sub={<>From &ldquo;Learn first&rdquo;. Review before your next exercise.</>}
-      />
+    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-9 px-4 pt-8 pb-24 sm:px-6">
+      <div className="space-y-2">
+        <PageHeader
+          title="Terms"
+          sub={<>From &ldquo;Learn first&rdquo;. Review before your next exercise.</>}
+        />
+        {terms && terms.length > 0 ? (
+          <p className="flex items-baseline gap-2.5">
+            <b className={FIGURE}>{terms.length}</b>
+            <span className="text-body text-muted-foreground">
+              {terms.length === 1 ? "term" : "terms"}
+              {due > 0 ? ` · ${due} due` : ""}
+            </span>
+          </p>
+        ) : null}
+      </div>
+
       {terms && terms.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           {due > 0 ? (
             <Link href="/terms/review" className={cn(buttonVariants())} data-testid="terms-review-link">
               Review {Math.min(due, 5)} {due === 1 ? "term" : "terms"}
             </Link>
           ) : null}
-          <Button type="button" variant="secondary" onClick={() => downloadForAnki(terms, today)} data-testid="terms-anki-export">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => downloadForAnki(terms, today)}
+            data-testid="terms-anki-export"
+          >
             Export for Anki
           </Button>
         </div>
       ) : null}
+
       {terms && terms.length > 0 ? (
-        <Input aria-label="Search terms" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          type="search"
+          aria-label="Search terms"
+          placeholder="Search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className={FIELD}
+        />
       ) : null}
+
       {terms === null ? (
-        <p className="text-muted-foreground text-body">Loading…</p>
+        <p className="text-body text-muted-foreground">Loading…</p>
       ) : terms.length === 0 ? (
-        <p className="text-muted-foreground text-body italic">
+        <p className="text-body italic text-muted-foreground">
           No terms yet. Do a Life situations exercise to collect your first ones.
         </p>
       ) : (
-        <ul className="space-y-3" data-testid="terms-list">
+        <ul className="divide-y divide-border border-y border-border" data-testid="terms-list">
           {shown.map((t) => (
-            <li key={t.term}>
-              <Card>
-                <CardContent className="space-y-1 pt-5 text-body">
-                  <p className="flex items-baseline justify-between gap-3">
-                    <span className="text-foreground font-medium">{t.term}</span>
-                    <span className="text-muted-foreground shrink-0 text-meta" data-testid="term-status">
-                      {STATUS_LABEL[termStatus(t, states ?? {}, today)]}
-                    </span>
-                  </p>
-                  <p>{t.plain}</p>
-                  <p className="text-muted-foreground">Example: {t.example}</p>
-                  <p className="text-muted-foreground text-meta">
-                    Seen in:{" "}
-                    {t.seenIn.slice(0, 3).map((s, i) => (
-                      <span key={s.id}>
-                        {i > 0 ? ", " : ""}
-                        <Link className="font-medium text-foreground" href={`/exercise/history?openExercise=${encodeURIComponent(s.id)}`}>
-                          {s.title}
-                        </Link>
-                      </span>
-                    ))}
-                    {t.seenIn.length > 3 ? ` and ${t.seenIn.length - 3} more` : ""}
-                  </p>
-                </CardContent>
-              </Card>
+            <li key={t.term} className="space-y-1 py-3.5 text-body">
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="font-medium text-foreground">{t.term}</span>
+                <span className="shrink-0 text-meta text-muted-foreground" data-testid="term-status">
+                  {STATUS_LABEL[termStatus(t, states ?? {}, today)]}
+                </span>
+              </p>
+              <p>{t.plain}</p>
+              <p className="text-muted-foreground">Example: {t.example}</p>
+              <p className="text-meta text-muted-foreground">
+                Seen in:{" "}
+                {t.seenIn.slice(0, 3).map((s, i) => (
+                  <span key={s.id}>
+                    {i > 0 ? ", " : ""}
+                    <Link
+                      className="font-medium text-foreground"
+                      href={`/exercise/history?openExercise=${encodeURIComponent(s.id)}`}
+                    >
+                      {s.title}
+                    </Link>
+                  </span>
+                ))}
+                {t.seenIn.length > 3 ? ` and ${t.seenIn.length - 3} more` : ""}
+              </p>
             </li>
           ))}
         </ul>

@@ -149,7 +149,7 @@ export function WorkStep({
                     aria-checked={exercise.rewriteChoice === oi}
                     onClick={() => save({ rewriteChoice: oi })}
                     className={cn(
-                      "rounded-xl border px-3 py-2.5 text-left text-body",
+                      "rounded-lg border px-3 py-2.5 text-left text-body",
                       exercise.rewriteChoice === oi
                         ? "border-foreground bg-muted"
                         : "border-border hover:bg-muted",

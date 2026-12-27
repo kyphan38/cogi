@@ -14,7 +14,7 @@ export const PART_LABELS = {
 /** The four checks of a good light reply, as a short checklist. */
 export function StepsGuide() {
   return (
-    <ol className="space-y-1 rounded-xl border border-border px-4 py-3 text-body" data-testid="humor-steps">
+    <ol className="space-y-1 rounded-lg border border-border px-4 py-3 text-body" data-testid="humor-steps">
       {HUMOR_STEPS.map((s, i) => (
         <li key={s}>
           <span className="font-medium text-foreground">

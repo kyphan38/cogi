@@ -135,7 +135,7 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       </ol>
 
       {lastDecision && lastAnswer && showingResult ? (
-        <div className="space-y-1 rounded-xl border border-border bg-card p-3 text-body" data-testid="decision-result" data-verdict={lastAnswer.verdict}>
+        <div className="space-y-1 rounded-lg border border-border bg-transparent p-3 text-body" data-testid="decision-result" data-verdict={lastAnswer.verdict}>
           <p className="flex items-center gap-1.5 font-medium text-foreground">
             {lastAnswer.verdict === "close" ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
             {lastAnswer.verdict === "close" ? "Close to what really happened." : "Different from what really happened."}
@@ -153,7 +153,7 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       ) : null}
 
       {showingResult ? null : pending ? (
-        <div className="space-y-3 rounded-xl border border-foreground bg-card p-3" data-testid="decision-point">
+        <div className="space-y-3 rounded-lg border border-foreground bg-transparent p-3" data-testid="decision-point">
           <p className="text-muted-foreground text-meta uppercase">Your decision</p>
           <p className="text-body">{pending.role}</p>
           <p className="text-body font-medium text-foreground">{pending.question}</p>
@@ -186,7 +186,7 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       ) : null}
 
       {allShown && !showingResult ? (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="order-question">
+        <div className="space-y-3 rounded-lg border border-border bg-transparent p-3" data-testid="order-question">
           <p className="text-body font-medium text-foreground">Put these events in order, earliest at the top.</p>
           <RankList
             items={quizEvents.map((e) => ({ id: e.id, text: orderChecked ? `${e.text} (${e.dateLabel})` : e.text }))}
@@ -207,7 +207,7 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       ) : null}
 
       {allShown && orderChecked && offRampEvents.length ? (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="offramp-question">
+        <div className="space-y-3 rounded-lg border border-border bg-transparent p-3" data-testid="offramp-question">
           <p className="text-body font-medium text-foreground">Which step calmed the crisis? (an &quot;off-ramp&quot;: a way down from the danger)</p>
           <div className="grid gap-2" role="radiogroup" aria-label="Which step calmed the crisis?">
             {events.map((e) => {
@@ -249,7 +249,7 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       ) : null}
 
       {done && isFinished && summary ? (
-        <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-body" data-testid="timeline-summary">
+        <div className="space-y-2 rounded-lg border border-border bg-transparent p-3 text-body" data-testid="timeline-summary">
           <p className="font-medium text-foreground">Your summary</p>
           <p>
             Your choices were close to history {answers.filter((a) => a.verdict === "close").length} of {answers.length} times.

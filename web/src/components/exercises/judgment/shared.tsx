@@ -45,7 +45,7 @@ export function ChoiceButtons({
             disabled={reveal && picked != null}
             onClick={() => onPick(oi)}
             className={cn(
-              "flex items-start gap-2 rounded-xl border px-3 py-2.5 text-left text-body disabled:cursor-default",
+              "flex items-start gap-2 rounded-lg border px-3 py-2.5 text-left text-body disabled:cursor-default",
               showAnswer || (!reveal && isPicked)
                 ? "border-foreground bg-muted"
                 : isPicked
