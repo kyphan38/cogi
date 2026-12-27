@@ -376,9 +376,8 @@ export default function GeoLabPage() {
 
       {view.kind === "cards" ? (
         <div className="space-y-3">
-          <p className="text-body">
-            &quot;Says it wants&quot; and &quot;Red lines&quot; are in each side&apos;s own words, with who said it and when.
-            Strengths and weak spots are facts and numbers from neutral sources such as the World Bank and the EIA.
+          <p className="text-meta text-muted-foreground">
+            Goals: direct quotes. Facts: World Bank, EIA, neutral sources.
           </p>
           <ActorCards openFirst />
         </div>

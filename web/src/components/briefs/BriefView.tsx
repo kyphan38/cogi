@@ -74,13 +74,30 @@ export function BriefView({ brief, onAnswer }: { brief: Brief; onAnswer: (check:
                         picked !== null && j !== c.answerIndex && "border-input text-muted-foreground",
                       )}
                     >
-                      {o}
-                      {picked !== null && j === c.answerIndex ? <span className="ml-2 text-meta">correct</span> : null}
-                      {picked === j && j !== c.answerIndex ? <span className="ml-2 text-meta">your pick</span> : null}
+                      <span
+                        className={cn(
+                          picked !== null && picked === j && j !== c.answerIndex && "line-through",
+                        )}
+                      >
+                        {o}
+                      </span>
+                      {picked !== null && j === c.answerIndex ? (
+                        <span className="ml-2 text-meta font-normal text-muted-foreground">· correct</span>
+                      ) : null}
+                      {picked === j && j !== c.answerIndex ? (
+                        <span className="ml-2 text-meta font-normal text-muted-foreground">· your pick</span>
+                      ) : null}
                     </button>
                   ))}
                 </div>
-                {picked !== null ? <p className="fade-in mt-2 text-muted-foreground">{c.explanation}</p> : null}
+                {picked !== null ? (
+                  <div className="fade-in mt-3 space-y-1 border-t border-border pt-3">
+                    <p className="text-body font-medium text-foreground">
+                      {picked === c.answerIndex ? "Right." : "Not quite."}
+                    </p>
+                    <p className="text-muted-foreground">{c.explanation}</p>
+                  </div>
+                ) : null}
               </div>
             );
           })}

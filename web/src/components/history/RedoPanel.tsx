@@ -14,10 +14,13 @@ import { isSideExercise, type Exercise } from "@/lib/types/exercise";
 
 const VERDICT = { better: "Better than the first try.", same: "Same as the first try.", lower: "Lower than the first try." } as const;
 
-function Try({ label, ex }: { label: string; ex: Exercise }) {
+function Try({ label, ex, active }: { label: string; ex: Exercise; active: boolean }) {
   return (
-    <div className="min-w-0">
-      <p className="section-label">{label}</p>
+    <div className={active ? "min-w-0" : "min-w-0 text-muted-foreground"}>
+      <p className="section-label">
+        {label}
+        {active ? " · viewing" : ""}
+      </p>
       <p className="mt-1 text-body">{scoreSummary(ex)?.line ?? "No score"}</p>
       <p className="text-meta text-muted-foreground">{formatDay(ex.completedAt!)}</p>
     </div>
@@ -44,15 +47,17 @@ export function RedoPanel({ ex, completed }: { ex: Exercise; completed: Exercise
     return (
       <div data-testid="redo-compare">
         <div className="grid grid-cols-2 gap-4 border-y border-border py-3">
-          <Try label="First try" ex={first} />
-          <Try label="Redo" ex={redo} />
+          <Try label="First try" ex={first} active={ex.id === first.id} />
+          <Try label="Redo" ex={redo} active={ex.id === redo.id} />
         </div>
-        <p className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-meta text-muted-foreground">
-          <span>{verdict ? VERDICT[verdict] : null}</span>
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-body font-medium text-foreground">
+            {verdict ? VERDICT[verdict] : null}
+          </p>
           <button type="button" className={WORD_LINK} aria-expanded={showOther} onClick={() => setShowOther((o) => !o)}>
             {showOther ? `hide the ${otherName}` : `show the ${otherName}`}
           </button>
-        </p>
+        </div>
         {showOther ? (
           <div className="fade-in mt-4 space-y-6 border-l-2 border-border pl-4" data-testid="redo-other-try">
             <HistoryDetailBody detailEx={other} />

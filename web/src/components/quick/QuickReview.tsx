@@ -33,8 +33,17 @@ export function QuickReview({ row }: { row: QuickExerciseRow }) {
     <>
       <Part title="Situation">{row.scenario}</Part>
       <Part title="Question">{row.question}</Part>
-      <Part title={row.spoken ? "Your answer (spoken)" : "Your answer"}>{row.answer}</Part>
-      <QuickFeedbackParts row={row} />
+      <div>
+        <h3 className="mb-1 text-meta text-muted-foreground">
+          {row.spoken ? "Your answer (spoken)" : "Your answer"}
+        </h3>
+        <p className="whitespace-pre-wrap text-meta leading-relaxed text-muted-foreground">
+          {row.answer}
+        </p>
+      </div>
+      <div className="border-t border-border pt-4">
+        <QuickFeedbackParts row={row} />
+      </div>
     </>
   );
 }

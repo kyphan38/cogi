@@ -178,10 +178,11 @@ export function NewExercise() {
           <textarea
             id="own-topic"
             rows={3}
+            disabled={!textMode}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="A decision, a claim, a news story… or paste a whole article."
-            className="w-full resize-none bg-transparent text-body leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/70"
+            className="w-full resize-none bg-transparent text-body leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/70 disabled:cursor-not-allowed disabled:opacity-50"
             data-testid="own-topic"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

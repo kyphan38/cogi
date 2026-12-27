@@ -142,7 +142,7 @@ export function MapQuiz({
             </>
           ) : null}
         </p>
-        <p className="text-body font-medium text-foreground" data-testid="quiz-question">
+        <p className="text-lead font-medium text-foreground" data-testid="quiz-question">
           {placeQuestion(place, byClue ? "clue" : "name")}
         </p>
         {place.alsoCalled && !byClue ? <p className="text-muted-foreground text-body">Also called {place.alsoCalled}.</p> : null}
@@ -193,11 +193,15 @@ export function MapQuiz({
 
       {answer ? (
         <div className="space-y-3">
-          <p className="flex items-start gap-2 text-body" data-testid="quiz-feedback" data-correct={answer.correct ? "true" : "false"}>
-            {answer.correct ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> : <X className="mt-0.5 size-4 shrink-0" aria-hidden />}
+          <p
+            className="flex items-start gap-2 text-lead font-medium text-foreground"
+            data-testid="quiz-feedback"
+            data-correct={answer.correct ? "true" : "false"}
+          >
+            {answer.correct ? <Check className="mt-1 size-4 shrink-0" aria-hidden /> : <X className="mt-1 size-4 shrink-0" aria-hidden />}
             <span>{feedback(place, answer)}</span>
           </p>
-          <div className="space-y-1 border-l-2 border-border pl-3" data-testid="quiz-why">
+          <div className="space-y-1 border-t border-border pt-3" data-testid="quiz-why">
             {byClue ? null : <p className="text-body text-foreground">{place.why}</p>}
             {relatedPlaces(place).length ? (
               <p className="text-body text-muted-foreground" data-testid="quiz-related">

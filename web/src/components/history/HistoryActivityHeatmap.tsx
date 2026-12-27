@@ -101,12 +101,15 @@ export default function HistoryActivityHeatmap({
           {cells}
         </div>
       </div>
-      <div className="flex items-center gap-1.5 text-meta text-muted-foreground" aria-hidden>
-        <span>less</span>
-        {([0, 1, 2, 3] as const).map((level) => (
-          <span key={level} className={cn("size-2.5 shrink-0 rounded-sm", activitySwatchClass(level))} />
-        ))}
-        <span>more</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-muted-foreground">
+        <span className="flex items-center gap-1.5" aria-hidden>
+          <span>less</span>
+          {([0, 1, 2, 3] as const).map((level) => (
+            <span key={level} className={cn("size-2.5 shrink-0 rounded-sm", activitySwatchClass(level))} />
+          ))}
+          <span>more</span>
+        </span>
+        <span>Tap a day</span>
       </div>
 
       {openDay && dayRows.length > 0 ? (

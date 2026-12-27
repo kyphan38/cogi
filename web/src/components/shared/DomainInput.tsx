@@ -265,7 +265,7 @@ export function DomainInput({
           type="button"
           aria-label={`Hide "${domain}" from suggestions`}
           onMouseDown={(e) => dismiss(domain, e)}
-          className="ml-2 shrink-0 rounded px-1 text-meta text-muted-foreground opacity-0 transition-opacity group-hover/item:opacity-100 hover:text-foreground"
+          className="ml-2 shrink-0 rounded px-1 text-meta text-muted-foreground opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 [@media(hover:none)]:opacity-100 hover:text-foreground"
           tabIndex={-1}
         >
           Hide

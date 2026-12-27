@@ -27,9 +27,9 @@ function Sources({ sources }: { sources: GeoSource[] }) {
 export function GeoCasePanel({ gameCase }: { gameCase: GeoGameCase }) {
   const { A, B } = gameCase.players;
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-transparent p-4 text-body" data-testid="geo-case-panel">
+    <div className="space-y-4 border-t border-border pt-4 text-body" data-testid="geo-case-panel">
       <div className="space-y-1">
-        <p className="text-muted-foreground text-meta uppercase">What really happened</p>
+        <p className="section-label">What really happened</p>
         <h3 className="text-body font-medium text-foreground">
           {gameCase.title} <span className="text-muted-foreground font-normal">({gameCase.when})</span>
         </h3>

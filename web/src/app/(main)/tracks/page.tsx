@@ -151,7 +151,7 @@ function YourTrack({ track, completed }: { track: GenTrack; completed: Exercise[
                   className={cn(buttonVariants(), "self-center")}
                   data-testid="gen-step-start"
                 >
-                  {step.kind === "redo" ? "On Today" : "Start"}
+                  {step.kind === "redo" ? "Go to Today" : "Start"}
                 </Link>
               ) : (
                 <span />

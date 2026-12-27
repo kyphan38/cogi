@@ -33,6 +33,11 @@ export function ConfidenceSlider({
         }}
         disabled={disabled}
       />
+      <div className="flex justify-between text-meta text-muted-foreground tabular-nums">
+        <span>0%</span>
+        <span>50%</span>
+        <span>100%</span>
+      </div>
     </div>
   );
 }

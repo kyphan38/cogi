@@ -106,7 +106,9 @@ export function NewExerciseSheet({ onClose }: { onClose: () => void }) {
           <MinCounter count={text.trim().length} min={MIN_OWN_TEXT} className="-mt-3" />
         ) : null}
 
-        <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-meta" role="radiogroup" aria-label="Exercise mode">
+        <div className="space-y-1">
+          <p className="text-meta text-muted-foreground">Mode</p>
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-meta" role="radiogroup" aria-label="Exercise mode">
           {[null, ...SCENARIO_MODES].map((m) => (
             <button
               key={m ?? "auto"}
@@ -125,6 +127,7 @@ export function NewExerciseSheet({ onClose }: { onClose: () => void }) {
               {m ? TYPE_LABEL[m] ?? m : "Picked for you"}
             </button>
           ))}
+          </div>
         </div>
 
         {error ? (

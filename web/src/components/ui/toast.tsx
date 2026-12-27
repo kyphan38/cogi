@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { Check, Info, X } from "lucide-react";
 import { usePresence } from "@/lib/hooks/usePresence";
 import { cn } from "@/lib/utils";
 
@@ -64,8 +65,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           role="status"
           aria-hidden={leaving || undefined}
         >
-          <span aria-hidden className="shrink-0 text-body leading-none opacity-90">
-            {shown.type === "success" ? "✓" : shown.type === "error" ? "✕" : "ℹ"}
+          <span aria-hidden className="shrink-0 opacity-90">
+            {shown.type === "success" ? (
+              <Check className="size-4" aria-hidden />
+            ) : shown.type === "error" ? (
+              <X className="size-4" aria-hidden />
+            ) : (
+              <Info className="size-4" aria-hidden />
+            )}
           </span>
           <span className="min-w-0 flex-1">{shown.message}</span>
           <button
@@ -75,7 +82,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onClick={dismiss}
             aria-label="Dismiss notification"
           >
-            ✕
+            <X className="size-4" aria-hidden />
           </button>
         </div>
       ) : null}

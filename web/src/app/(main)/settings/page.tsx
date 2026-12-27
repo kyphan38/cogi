@@ -195,18 +195,21 @@ export default function SettingsPage() {
           {/* Sets sentence length and vocabulary in generated exercises, not
               difficulty. Default Intermediate (about IELTS 6.0-6.5). */}
           <p className="text-meta text-muted-foreground">
-            Sets how hard the English is.
+            Sets how hard the English is. Saves automatically.
           </p>
         </section>
 
         <section className="mt-10 grid gap-2">
           <Label htmlFor="ctx">Personal context</Label>
+          <p className="text-meta text-muted-foreground">
+            Used to tailor new exercises.
+          </p>
           <Textarea
             id="ctx"
             rows={8}
             value={ctx}
             onChange={(e) => setCtx(e.target.value)}
-            placeholder="Context..."
+            placeholder="Role, industry, and topics you care about."
           />
           <div className="mt-2 flex items-baseline gap-5">
             <Button type="button" onClick={() => void save()}>
@@ -255,11 +258,11 @@ export default function SettingsPage() {
             <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-meta text-foreground">
               Escape
             </kbd>{" "}
-            to close. Type{" "}
+            to close, or type{" "}
             <span className="font-mono font-semibold text-foreground">
               Delete
-            </span>
-            .
+            </span>{" "}
+            to confirm.
           </p>
         </Section>
 

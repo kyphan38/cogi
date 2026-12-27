@@ -27,10 +27,16 @@ export function RecapBody({ recap, previous }: { recap: TrackRecap; previous?: T
         </ul>
       ) : null}
       {good + ok + poor > 0 ? (
-        <p className="text-meta text-muted-foreground tabular-nums" data-testid="recap-ratings">
-          Good {good} · ok {ok} · hard {poor}
-          {previous ? ` (track ${previous.n}: ${previous.ratings.good} · ${previous.ratings.ok} · ${previous.ratings.poor})` : ""}
-        </p>
+        <div className="text-meta text-muted-foreground tabular-nums" data-testid="recap-ratings">
+          <p>
+            Good {good} · ok {ok} · hard {poor}
+          </p>
+          {previous ? (
+            <p>
+              Track {previous.n}: good {previous.ratings.good} · ok {previous.ratings.ok} · hard {previous.ratings.poor}
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

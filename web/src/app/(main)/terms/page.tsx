@@ -97,6 +97,10 @@ export default function TermsPage() {
         <p className="text-body italic text-muted-foreground">
           No terms yet. Do a Life situations exercise to collect your first ones.
         </p>
+      ) : shown.length === 0 ? (
+        <p className="text-body italic text-muted-foreground">
+          No terms match &ldquo;{query.trim()}&rdquo;.
+        </p>
       ) : (
         <ul className="divide-y divide-border border-y border-border" data-testid="terms-list">
           {shown.map((t) => (

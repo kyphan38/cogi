@@ -69,7 +69,7 @@ Tracking open plan across 4 small commits (Phases 1a, 1b, 2, 3), aligned with
 - `StrategyAnswerKey.tsx`, `SystemsAnswerKey.tsx`, `ReframeAnswerKey.tsx`,
   `reframe/shared.tsx` + `reframe-views.tsx`, `AIPerspective.tsx`, `HistoryPerspectiveBody.tsx`.
 
-### Phase 2: Medium Exercise Flows and Remaining Answer Keys (done)
+### Phase 2: Medium Exercise Flows and Remaining Answer Keys (done, `ae0ca54a`)
 - `humor`/`judgment`/`reframe`/`tricky` `SetupStep.tsx` (40-char counter).
 - `judgment/shared.tsx` (`ChoiceButtons`), `humor`/`judgment`/`tricky` `WorkStep.tsx`.
 - `strategy/steps/WorkStep.tsx`, `judgment/steps/WorkStep.tsx`,
@@ -82,7 +82,7 @@ Tracking open plan across 4 small commits (Phases 1a, 1b, 2, 3), aligned with
   `GuidedWalkthrough.tsx`, `AnalyticalAnswerKey.tsx`, `HighlightStep.tsx`,
   `analytical`/`systems` `SetupStep.tsx` (3,000-char counter).
 
-### Phase 3: Labs, History, App Pages, and Shared Polish (pending)
+### Phase 3: Labs, History, App Pages, and Shared Polish (done)
 - `quick/page.tsx` + `QuickReview.tsx`, `TimelineGame.tsx` (`RankList` `readOnly`),
   `GeoCasePanel.tsx` + `ActorCards.tsx`, `GeoLabHistoryCard.tsx`, `MapQuiz.tsx`,
   `PredictQuestion.tsx`, `BriefView.tsx`, `RedoPanel.tsx`.

@@ -22,6 +22,10 @@ function NewForecast({ onAdd }: { onAdd: (input: { question: string; probability
   const [dueDay, setDueDay] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const minDue = localDay(tomorrow);
+
   const submit = () => {
     const input = { question, probability, dueDay };
     const problem = forecastInputError(input, localDay(new Date()));
@@ -43,6 +47,7 @@ function NewForecast({ onAdd }: { onAdd: (input: { question: string; probability
     >
       <div className="grid gap-2">
         <Label htmlFor="forecast-question">What will happen?</Label>
+        <p className="text-meta text-muted-foreground">Write a yes/no claim.</p>
         <Input
           id="forecast-question"
           value={question}
@@ -71,7 +76,7 @@ function NewForecast({ onAdd }: { onAdd: (input: { question: string; probability
         </div>
         <div className="grid gap-2">
           <Label htmlFor="forecast-due">When will you know?</Label>
-          <Input id="forecast-due" type="date" value={dueDay} onChange={(e) => setDueDay(e.target.value)} />
+          <Input id="forecast-due" type="date" min={minDue} value={dueDay} onChange={(e) => setDueDay(e.target.value)} />
         </div>
       </div>
       {error ? (

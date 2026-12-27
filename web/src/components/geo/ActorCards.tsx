@@ -59,12 +59,12 @@ export function ActorCardView({ actor }: { actor: ActorCard }) {
 export function ActorCards({ ids, openFirst = false }: { ids?: ActorId[]; openFirst?: boolean }) {
   const actors = ids ? ACTORS.filter((a) => ids.includes(a.id)) : ACTORS;
   return (
-    <div className="space-y-2" data-testid="actor-cards">
+    <div className="border-b border-border" data-testid="actor-cards">
       {actors.map((a, i) => (
         <details
           key={a.id}
           open={openFirst && i === 0}
-          className="group rounded-lg border border-border bg-transparent px-3 py-2"
+          className="group border-t border-border py-2"
           data-testid={`actor-${a.id}`}
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 py-1 text-body font-medium text-foreground [&::-webkit-details-marker]:hidden">

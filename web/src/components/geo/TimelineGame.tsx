@@ -135,15 +135,24 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       </ol>
 
       {lastDecision && lastAnswer && showingResult ? (
-        <div className="space-y-1 rounded-lg border border-border bg-transparent p-3 text-body" data-testid="decision-result" data-verdict={lastAnswer.verdict}>
-          <p className="flex items-center gap-1.5 font-medium text-foreground">
+        <div className="space-y-2 border-t border-border pt-4 text-body" data-testid="decision-result" data-verdict={lastAnswer.verdict}>
+          <p className="flex items-center gap-1.5 text-lead font-medium text-foreground">
             {lastAnswer.verdict === "close" ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
             {lastAnswer.verdict === "close" ? "Close to what really happened." : "Different from what really happened."}
           </p>
           <p>
             What happened: {lastDecision.options.find((o) => o.id === lastDecision.realOptionId)?.text}.
           </p>
-          <p>
+          {lastAnswer.verdict !== "close" ? (
+            <p className="text-meta text-muted-foreground">
+              Yours:{" "}
+              <span className="line-through">
+                {lastDecision.options.find((o) => o.id === lastAnswer.optionId)?.text ?? lastAnswer.optionId}
+              </span>{" "}
+              ({lastAnswer.confidence}% sure)
+            </p>
+          ) : null}
+          <p className="border-t border-border pt-3">
             {lastDecision.consequence} <SourceLink url={lastDecision.source.url} label={lastDecision.source.label} />
           </p>
           <Button type="button" size="sm" onClick={() => setShowingResult(false)} data-testid="decision-continue">
@@ -154,9 +163,9 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
 
       {showingResult ? null : pending ? (
         <div className="space-y-3 rounded-lg border border-foreground bg-transparent p-3" data-testid="decision-point">
-          <p className="text-muted-foreground text-meta uppercase">Your decision</p>
-          <p className="text-body">{pending.role}</p>
-          <p className="text-body font-medium text-foreground">{pending.question}</p>
+          <p className="section-label">Your decision</p>
+          <p className="text-body text-muted-foreground">{pending.role}</p>
+          <p className="text-lead font-medium text-foreground">{pending.question}</p>
           <div className="grid gap-2" role="radiogroup" aria-label={pending.question}>
             {pending.options.map((o) => (
               <button
@@ -175,9 +184,12 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
             ))}
           </div>
           <ConfidenceSlider value={confidence} onChange={setConfidence} label="How sure are you that this is what they did?" />
-          <Button type="button" disabled={!choice} onClick={lockIn} data-testid="decision-lock">
-            Lock in and see what happened
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" disabled={!choice} onClick={lockIn} data-testid="decision-lock">
+              Lock in and see what happened
+            </Button>
+            {!choice ? <p className="text-meta text-muted-foreground">Pick an option.</p> : null}
+          </div>
         </div>
       ) : !allShown ? (
         <Button type="button" onClick={() => setShown((n) => n + 1)} data-testid="timeline-next">
@@ -186,18 +198,30 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       ) : null}
 
       {allShown && !showingResult ? (
-        <div className="space-y-3 rounded-lg border border-border bg-transparent p-3" data-testid="order-question">
-          <p className="text-body font-medium text-foreground">Put these events in order, earliest at the top.</p>
+        <div className="space-y-3 border-t border-border pt-4" data-testid="order-question">
+          <p className="text-lead font-medium text-foreground">Put these events in order, earliest at the top.</p>
           <RankList
             items={quizEvents.map((e) => ({ id: e.id, text: orderChecked ? `${e.text} (${e.dateLabel})` : e.text }))}
             order={order}
-            onChange={orderChecked ? () => {} : setOrder}
+            onChange={setOrder}
+            readOnly={orderChecked}
           />
           {orderChecked ? (
-            <p className="text-body" data-testid="order-result">
-              {orderCorrect} of {quizEvents.length} in the right place. The right order:{" "}
-              {rightOrder.map((id) => quizEvents.find((e) => e.id === id)!.dateLabel).join(", then ")}.
-            </p>
+            <div className="space-y-2" data-testid="order-result">
+              <p className="text-lead font-medium text-foreground">
+                {orderCorrect} of {quizEvents.length} in the right place.
+              </p>
+              <ol className="space-y-1 border-t border-border pt-3 text-body">
+                {rightOrder.map((id, idx) => {
+                  const ev = quizEvents.find((e) => e.id === id)!;
+                  return (
+                    <li key={id} className="text-muted-foreground">
+                      <span className="font-medium text-foreground">{idx + 1}. {ev.dateLabel}</span>: {ev.text}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
           ) : (
             <Button type="button" onClick={() => setOrderChecked(true)} data-testid="order-check">
               Check the order
@@ -207,8 +231,11 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       ) : null}
 
       {allShown && orderChecked && offRampEvents.length ? (
-        <div className="space-y-3 rounded-lg border border-border bg-transparent p-3" data-testid="offramp-question">
-          <p className="text-body font-medium text-foreground">Which step calmed the crisis? (an &quot;off-ramp&quot;: a way down from the danger)</p>
+        <div className="space-y-3 border-t border-border pt-4" data-testid="offramp-question">
+          <div className="space-y-1">
+            <p className="text-lead font-medium text-foreground">Which step calmed the crisis?</p>
+            <p className="text-meta text-muted-foreground">Look for the off-ramp: a way down from danger.</p>
+          </div>
           <div className="grid gap-2" role="radiogroup" aria-label="Which step calmed the crisis?">
             {events.map((e) => {
               const isAnswer = offRamp != null && e.offRamp;
@@ -226,19 +253,30 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
                   }}
                   className={cn(
                     "flex items-start gap-2 rounded-lg border px-3 py-2 text-left text-body disabled:cursor-default",
-                    isAnswer ? "border-foreground bg-muted" : picked ? "border-foreground/40" : "border-border hover:bg-muted",
+                    offRamp != null
+                      ? isAnswer
+                        ? "border-foreground bg-muted font-medium"
+                        : picked
+                          ? "border-border text-muted-foreground"
+                          : "border-border text-muted-foreground"
+                      : "border-border hover:bg-muted",
                   )}
                 >
                   {isAnswer ? <Check className="mt-0.5 size-4 shrink-0" aria-hidden /> : null}
                   {picked && !isAnswer ? <X className="mt-0.5 size-4 shrink-0" aria-hidden /> : null}
-                  <span>
-                    <span className="text-muted-foreground block text-meta">{e.dateLabel}</span>
+                  <span className={cn(picked && !isAnswer && "line-through")}>
+                    <span className="text-muted-foreground block text-meta font-normal">{e.dateLabel}</span>
                     {e.text}
                   </span>
                 </button>
               );
             })}
           </div>
+          {offRamp != null ? (
+            <p className="border-t border-border pt-3 text-body font-medium text-foreground">
+              {events.find((e) => e.id === offRamp)?.offRamp ? "Right." : "Not quite."}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -249,7 +287,7 @@ export function TimelineGame({ timeline, onFinish }: { timeline: TimelineCase; o
       ) : null}
 
       {done && isFinished && summary ? (
-        <div className="space-y-2 rounded-lg border border-border bg-transparent p-3 text-body" data-testid="timeline-summary">
+        <div className="space-y-2 border-t border-border pt-4 text-body" data-testid="timeline-summary">
           <p className="font-medium text-foreground">Your summary</p>
           <p>
             Your choices were close to history {answers.filter((a) => a.verdict === "close").length} of {answers.length} times.

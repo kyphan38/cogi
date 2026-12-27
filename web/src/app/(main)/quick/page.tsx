@@ -132,19 +132,23 @@ export default function QuickPage() {
               another question
             </button>
           </div>
-          <p className="text-meta text-muted-foreground">Speak: answer out loud in English, up to 90 seconds. The recording is not kept.</p>
+          {!rec.recording && !rec.timeUp ? (
+            <p className="text-meta text-muted-foreground">Speak: English, up to 90s. Not saved.</p>
+          ) : null}
         </section>
       ) : null}
 
       {q.done ? (
         <section className="fade-in space-y-6">
           <div>
-            <h2 className="mb-1 text-body font-medium">{q.done.spoken ? "What you said" : "Your answer"}</h2>
-            <p className="whitespace-pre-wrap text-body leading-relaxed text-muted-foreground" data-testid="quick-answer-shown">
+            <h2 className="mb-1 text-meta text-muted-foreground">{q.done.spoken ? "What you said" : "Your answer"}</h2>
+            <p className="whitespace-pre-wrap text-meta leading-relaxed text-muted-foreground" data-testid="quick-answer-shown">
               {q.done.answer}
             </p>
           </div>
-          <QuickFeedbackParts row={q.done} />
+          <div className="border-t border-border pt-4">
+            <QuickFeedbackParts row={q.done} />
+          </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href="/" className={buttonVariants()}>
               Done

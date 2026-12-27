@@ -162,11 +162,14 @@ export function PracticeFinishCard({
           Where will you use this this week?{" "}
           <span className="text-muted-foreground font-normal">(optional)</span>
         </Label>
+        <p className="-mt-2 text-meta text-muted-foreground">
+          Today asks again in 7 days.
+        </p>
         <Textarea
           id="practice-use-plan"
           value={usePlan}
           onChange={(e) => onUsePlanChange(e.target.value)}
-          placeholder="A meeting, a decision, a talk. Today asks again in 7 days."
+          placeholder="A meeting, a decision, a talk."
           rows={2}
           disabled={saving}
         />
