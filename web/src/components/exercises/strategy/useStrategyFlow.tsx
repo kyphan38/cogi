@@ -385,10 +385,14 @@ export function useStrategyFlow({
         <div className="whitespace-pre-wrap border-l-2 border-border pl-4 text-body leading-[1.75] text-foreground">
           {exercise.scenario}
         </div>
-        <p className="text-body text-foreground/80">
-          <span className="font-medium">{A.name}</span> wants: {A.goal}{" "}
-          <span className="font-medium">{B.name}</span> wants: {B.goal}
-        </p>
+        <div className="text-body text-foreground/80">
+          <p>
+            <span className="font-medium">{A.name}</span> wants: {A.goal}
+          </p>
+          <p>
+            <span className="font-medium">{B.name}</span> wants: {B.goal}
+          </p>
+        </div>
         <button
           type="button"
           className="text-muted-foreground text-meta hover:text-foreground active:text-foreground"
