@@ -52,9 +52,7 @@ export function ShockStep({
         <CardHeader>
           <CardTitle>Shock scenario</CardTitle>
           <CardDescription>
-            Click nodes to cycle: unaffected → directly affected (solid border)
-            → indirectly affected (dashed border). The node also says
-            &quot;direct&quot; or &quot;indirect&quot;.
+            Tap a node to mark it: direct, indirect, or not affected.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

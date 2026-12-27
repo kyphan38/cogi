@@ -115,7 +115,7 @@ export function WorkStep({
                       Question {questionIndex + 1} of {questions.length} · best
                       reply
                     </p>
-                    <p className="text-body font-medium text-foreground">
+                    <p className="text-lead font-medium text-foreground">
                       If {oppLabel}, what is the best reply for {me.name}?
                     </p>
                     <div

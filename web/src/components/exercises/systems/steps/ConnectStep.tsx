@@ -50,18 +50,6 @@ export function ConnectStep({
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-body leading-relaxed">{exercise.scenario}</p>
-          {exLevel.linkCountHint ? (
-            <p
-              className="text-body text-foreground"
-              data-testid="link-count-hint"
-            >
-              The model draws{" "}
-              <span className="font-medium">
-                {exercise.intendedConnections.length} links
-              </span>{" "}
-              between these nodes. Try to find them.
-            </p>
-          ) : null}
           {exLevel.linkTypeGuide !== "hidden" ? (
             <LinkTypeGuide mode={exLevel.linkTypeGuide} types={linkTypes} />
           ) : null}
@@ -69,7 +57,12 @@ export function ConnectStep({
             className="text-muted-foreground text-meta"
             data-testid="connect-hint"
           >
-            Tap a part, then tap the part it affects.
+            {exLevel.linkCountHint ? (
+              <span data-testid="link-count-hint">
+                The model draws {exercise.intendedConnections.length} links.{" "}
+              </span>
+            ) : null}
+            Tap a part, then the part it affects.
           </p>
           <SystemsFlowCanvas
             nodes={exercise.nodes}
