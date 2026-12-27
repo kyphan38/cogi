@@ -13,7 +13,12 @@ import {
 } from "@/lib/db/exercises";
 import type { Exercise, ThinkingType } from "@/lib/types/exercise";
 import { logFirestoreQueryError } from "@/lib/db/firestore";
+import { EXERCISES_KEPT } from "@/lib/db/kept-keys";
 import { computeStreak } from "@/lib/exercise/streak";
+import { keepValue, keptValue } from "@/shared/data/kept";
+
+const KEPT = `${EXERCISES_KEPT}history`;
+const NONE: Exercise[] = [];
 
 export type ThinkingTypeFilter = "all" | ThinkingType | "geo" | "quick";
 
@@ -22,8 +27,10 @@ export function useHistoryPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { show: showToast } = useToast();
-  const [rows, setRows] = useState<Exercise[]>([]);
-  const [streakDays, setStreakDays] = useState(0);
+  // The last visit's list, until the first snapshot of this one.
+  const [kept] = useState(() => keptValue<Exercise[] | null>(KEPT, null));
+  const [rows, setRows] = useState<Exercise[]>(kept ?? NONE);
+  const [streakDays, setStreakDays] = useState(() => (kept ? computeStreak(kept) : 0));
 
   const [typeFilter, setTypeFilter] = useState<ThinkingTypeFilter>("all");
   const [domainQ, setDomainQ] = useState("");
@@ -49,16 +56,18 @@ export function useHistoryPage() {
   const [deleteErr, setDeleteErr] = useState<string | null>(null);
 
   /** First Firestore snapshot for the filtered list (avoid flashing "no matches" while subscribing). */
-  const [filteredListReady, setFilteredListReady] = useState(false);
+  const [filteredListReady, setFilteredListReady] = useState(kept !== null);
+  /** This visit's first snapshot is in: from now on a changed row may animate. */
+  const [answered, setAnswered] = useState(false);
 
-  const [allCompletedRows, setAllCompletedRows] = useState<Exercise[]>([]);
+  const [allCompletedRows, setAllCompletedRows] = useState<Exercise[]>(kept ?? NONE);
 
   // A row a live update removes (a delete) slides out; a new filter or a big swap
   // of the list plays nothing.
   const { shown, goingIds } = useRowMotion(
     rows,
     `${typeFilter}|${domainQ}|${fromDate}|${toDate}`,
-    filteredListReady,
+    answered,
     // Same order the list query uses: newest first.
     (a, b) => b.createdAt.localeCompare(a.createdAt),
   );
@@ -109,6 +118,7 @@ export function useHistoryPage() {
       (list) => {
         startTransition(() => {
           setFilteredListReady(true);
+          setAnswered(true);
           setRows(list);
         });
       },
@@ -127,6 +137,7 @@ export function useHistoryPage() {
     const unsubscribe = subscribeCompletedExercises(
       undefined,
       (list) => {
+        keepValue(KEPT, list);
         startTransition(() => {
           setAllCompletedRows(list);
           setStreakDays(computeStreak(list));

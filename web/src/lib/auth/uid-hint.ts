@@ -5,6 +5,8 @@
 // Firebase Auth has read IndexedDB. If auth then says signed out or not
 // allowed, FirebaseAuthGate goes to /login and the hint is cleared.
 
+import { clearKept } from "@/shared/data/kept";
+
 const UID_HINT_KEY = "cogi.uid";
 
 let authKnown = false;
@@ -18,6 +20,8 @@ export function readUidHint(): string {
 }
 
 export function writeUidHint(uid: string | null): void {
+  // Signed out or another account: nothing of the last one stays in memory.
+  if (uid !== readUidHint()) clearKept();
   try {
     if (uid) localStorage.setItem(UID_HINT_KEY, uid);
     else localStorage.removeItem(UID_HINT_KEY);

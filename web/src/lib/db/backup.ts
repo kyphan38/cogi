@@ -6,6 +6,7 @@ import {
   type CogiCollectionName,
   userDocRef,
 } from "@/lib/db/firestore";
+import { clearKept } from "@/shared/data/kept";
 /** v2: only the collections the app still uses. v1 files import fine; extra keys are ignored. */
 const EXPORT_VERSION = 2;
 
@@ -24,6 +25,7 @@ function isPersistentSettingRow(row: { id?: unknown }): boolean {
 }
 
 async function commitDeletesInChunks(collectionName: CogiCollectionName): Promise<void> {
+  clearKept();
   const rows = (await listCollectionRows<{ id: string }>(collectionName)).filter(
     (row) => collectionName !== COGI_COLLECTIONS.settings || isPersistentSettingRow(row),
   );
@@ -48,6 +50,7 @@ async function commitSetsInChunks(
   collectionName: CogiCollectionName,
   rows: DocumentData[],
 ): Promise<void> {
+  clearKept();
   const db = getFirebaseFirestore();
   let batch = writeBatch(db);
   let count = 0;

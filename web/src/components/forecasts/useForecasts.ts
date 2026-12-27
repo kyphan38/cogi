@@ -1,42 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { getForecasts, setForecasts } from "@/lib/db/forecasts";
 import type { Forecast, ForecastInput } from "@/lib/forecasts/logic";
+import { useKeptLoad } from "@/lib/hooks/useKeptLoad";
 
-/** The forecast journal: loaded once, every change saved as the whole list. */
+/** The forecast journal: every change is made on the freshly loaded list and saved as the whole list. */
 export function useForecasts() {
-  const [forecasts, setList] = useState<Forecast[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { value: forecasts, error: loadError, set, fresh } = useKeptLoad<Forecast[]>("forecasts", getForecasts);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    getForecasts()
-      .then((rows) => {
-        if (!cancelled) setList(rows);
-      })
-      .catch(() => {
-        if (!cancelled) setError("Could not load your forecasts.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const save = useCallback(async (next: Forecast[], previous: Forecast[]) => {
-    setList(next);
-    setError(null);
-    try {
-      await setForecasts(next);
-    } catch {
-      setList(previous);
-      setError("Not saved. Try again.");
-    }
-  }, []);
+  const change = useCallback(
+    async (edit: (rows: Forecast[]) => Forecast[]) => {
+      const previous = await fresh();
+      if (!previous) return;
+      const next = edit(previous);
+      set(next);
+      setSaveError(null);
+      try {
+        await setForecasts(next);
+      } catch {
+        set(previous);
+        setSaveError("Not saved. Try again.");
+      }
+    },
+    [fresh, set],
+  );
 
   const add = (input: ForecastInput) => {
-    if (!forecasts) return;
     const row: Forecast = {
       id: crypto.randomUUID(),
       question: input.question.trim(),
@@ -46,25 +38,16 @@ export function useForecasts() {
       outcome: null,
       resolvedAt: null,
     };
-    void save([...forecasts, row], forecasts);
+    void change((rows) => [...rows, row]);
   };
 
   const resolve = (id: string, outcome: "yes" | "no") => {
-    if (!forecasts) return;
     const resolvedAt = new Date().toISOString();
-    void save(
-      forecasts.map((f) => (f.id === id ? { ...f, outcome, resolvedAt } : f)),
-      forecasts,
-    );
+    void change((rows) => rows.map((f) => (f.id === id ? { ...f, outcome, resolvedAt } : f)));
   };
 
-  const remove = (id: string) => {
-    if (!forecasts) return;
-    void save(
-      forecasts.filter((f) => f.id !== id),
-      forecasts,
-    );
-  };
+  const remove = (id: string) => void change((rows) => rows.filter((f) => f.id !== id));
 
+  const error = saveError ?? (loadError ? "Could not load your forecasts." : null);
   return { forecasts, error, add, resolve, remove };
 }

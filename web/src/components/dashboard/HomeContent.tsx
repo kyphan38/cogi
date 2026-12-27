@@ -1,16 +1,11 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Trash2 } from "lucide-react";
 
-import {
-  deleteExercise,
-  listCompletedExercises,
-  listIncompleteExercises,
-} from "@/lib/db/exercises";
-import { logFirestoreQueryError } from "@/lib/db/firestore";
-import { getTermReviewStates } from "@/lib/db/term-review";
+import { deleteExercise, listIncompleteExercises } from "@/lib/db/exercises";
+import { useExerciseLists, useTermStates } from "@/lib/hooks/useExerciseLists";
 import { collectTerms } from "@/lib/exercise/terms";
 import { dueTerms } from "@/lib/exercise/term-review";
 import { localDay } from "@/lib/review/schedule";
@@ -32,6 +27,8 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 /** How many unfinished exercises the page lists. */
 const HOME_LIST_SIZE = 5;
 
+const NONE: Exercise[] = [];
+
 function resumeHref(ex: Exercise): string {
   return `/exercise/${ex.type}?resumeId=${ex.id}`;
 }
@@ -48,31 +45,17 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "nu
  */
 export function HomeContent() {
   const confirm = useConfirm();
-  const [completed, setCompleted] = useState<Exercise[] | null>(null);
-  const [incomplete, setIncomplete] = useState<Exercise[]>([]);
-  const [termsDue, setTermsDue] = useState(0);
+  const lists = useExerciseLists("HomeContent");
+  const completed = lists.value?.completed ?? null;
+  const incomplete = lists.value?.incomplete ?? NONE;
+  // A failed read only hides the review row.
+  const termStates = useTermStates().value;
+  const termsDue = useMemo(
+    () => (completed && termStates ? dueTerms(collectTerms([...completed, ...incomplete]), termStates, localDay(new Date())).length : 0),
+    [completed, incomplete, termStates],
+  );
   // The device's date, not the server's: nothing on the server, the date in the browser.
   const today = useSyncExternalStore(noSubscribe, () => DATE_FORMAT.format(new Date()), () => null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const [inc, done] = await Promise.all([listIncompleteExercises(), listCompletedExercises()]);
-        if (cancelled) return;
-        setIncomplete(inc);
-        setCompleted(done);
-        // A failed read only hides the review row.
-        const states = await getTermReviewStates().catch(() => null);
-        if (!cancelled && states) setTermsDue(dueTerms(collectTerms([...done, ...inc]), states, localDay(new Date())).length);
-      } catch (e) {
-        if (!cancelled) logFirestoreQueryError("HomeContent", "listExercises", e);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const discardIncomplete = async (e: React.MouseEvent, id: string) => {
     e.preventDefault();
@@ -87,18 +70,20 @@ export function HomeContent() {
     ) {
       return;
     }
-    setIncomplete((prev) => prev.filter((ex) => ex.id !== id));
+    const now = await lists.fresh();
+    if (!now) return;
+    lists.set({ ...now, incomplete: now.incomplete.filter((ex) => ex.id !== id) });
     try {
       await deleteExercise(id);
     } catch {
-      setIncomplete(await listIncompleteExercises());
+      lists.set({ ...now, incomplete: await listIncompleteExercises().catch(() => now.incomplete) });
     }
   };
 
   const stats = completed && completed.length > 0 ? { n: completed.length, streak: computeStreak(completed) } : null;
 
   // The track step's own unfinished exercise is already under Next up.
-  const adaptive = useAdaptiveTrack(completed, incomplete);
+  const adaptive = useAdaptiveTrack(lists.fresh);
   const track = adaptive.doc?.current ?? null;
   const recap = adaptive.doc ? unseenRecap(adaptive.doc) : null;
   const stepExercise = track && completed ? exerciseForGenStep(incomplete, genTrackProgress(track, completed).next) : undefined;

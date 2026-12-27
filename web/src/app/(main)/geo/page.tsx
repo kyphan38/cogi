@@ -12,6 +12,8 @@ import { CloseTheStrait } from "@/components/geo/CloseTheStrait";
 import { TimelineGame } from "@/components/geo/TimelineGame";
 import { MapQuiz, MapQuizResults } from "@/components/geo/MapQuiz";
 import { logFirestoreQueryError } from "@/lib/db/firestore";
+import { EXERCISES_KEPT } from "@/lib/db/kept-keys";
+import { useKeptLoad } from "@/lib/hooks/useKeptLoad";
 import type { ChokepointId, RouteId } from "@/lib/geo/chokepoints";
 import { GEO_GAME_CASES } from "@/lib/geo/game-cases";
 import { TIMELINE_CASES, timelineById } from "@/lib/geo/timelines";
@@ -76,11 +78,26 @@ function deserializeView(s: StoredView): View {
 /** How many recent exercises are searched for place names. */
 const MENTION_ROWS = 60;
 
+/** `mentioned`: places named in the user's recent exercises (not Geo Lab rows). */
+type GeoData = { rows: Exercise[]; mentioned: Set<string> };
+const NO_ROWS: Exercise[] = [];
+const NO_DATA: GeoData = { rows: NO_ROWS, mentioned: new Set() };
+
+async function loadGeo(): Promise<GeoData> {
+  const all = await listRecentExercises();
+  const texts = all
+    .filter((r) => r.type !== "geo")
+    .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""))
+    .slice(0, MENTION_ROWS)
+    .map((r) => JSON.stringify(r));
+  return { rows: all.filter((r) => r.type === "geo"), mentioned: placesMentionedIn(texts) };
+}
+
 export default function GeoLabPage() {
   const { show: showToast } = useToast();
-  const [rows, setRows] = useState<Exercise[] | null>(null);
-  /** Places named in the user's recent exercises (not Geo Lab rows). */
-  const [mentioned, setMentioned] = useState<Set<string>>(new Set());
+  const geo = useKeptLoad<GeoData>(`${EXERCISES_KEPT}geo`, loadGeo);
+  const { error: loadError } = geo;
+  const rows = geo.value?.rows ?? (loadError ? NO_ROWS : null);
   const [view, setView] = useState<View>({ kind: "home" });
   const viewRestored = useRef(false);
   const straitRow = useRef<GeoLabExerciseRow | null>(null);
@@ -100,26 +117,8 @@ export default function GeoLabPage() {
   }, [view]);
 
   useEffect(() => {
-    let cancelled = false;
-    listRecentExercises()
-      .then((all) => {
-        if (cancelled) return;
-        setRows(all.filter((r) => r.type === "geo"));
-        const texts = all
-          .filter((r) => r.type !== "geo")
-          .sort((a, b) => (b.completedAt ?? "").localeCompare(a.completedAt ?? ""))
-          .slice(0, MENTION_ROWS)
-          .map((r) => JSON.stringify(r));
-        setMentioned(placesMentionedIn(texts));
-      })
-      .catch((e) => {
-        logFirestoreQueryError("GeoLabPage", "listRecentExercises", e);
-        if (!cancelled) setRows([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (loadError) logFirestoreQueryError("GeoLabPage", "listRecentExercises", loadError);
+  }, [loadError]);
 
   const today = localDay(new Date());
   const attempts = quizAttempts(rows ?? []);
@@ -130,27 +129,34 @@ export default function GeoLabPage() {
   const save = async (row: GeoLabExerciseRow) => {
     try {
       await saveGeoLabRow(row);
-      setRows((prev) => [row, ...(prev ?? []).filter((r) => r.id !== row.id)]);
+      const now = (await geo.fresh()) ?? geo.value ?? NO_DATA;
+      geo.set({ ...now, rows: [row, ...now.rows.filter((r) => r.id !== row.id)] });
     } catch (e) {
       console.error("[GeoLab] save failed", e);
       showToast("Could not save this result. Check your connection.", "error");
     }
   };
 
-  const startQuiz = () => {
+  const startQuiz = async () => {
+    const from = view;
+    // Fresh rows, not the kept ones: a place asked on another device must not come again.
+    const { rows: now, mentioned } = (await geo.fresh()) ?? geo.value ?? NO_DATA;
+    const attempts = quizAttempts(now);
     const places = pickQuizPlaces({
       attempts,
       today,
-      exclude: doneToday ? placesAskedOn(rows ?? [], today) : undefined,
+      exclude: quizDoneOn(now, today) ? placesAskedOn(now, today) : undefined,
       prefer: mentioned,
     });
-    setView({
+    const next: View = {
       kind: "quiz",
       places,
       startedAt: new Date().toISOString(),
       clueIds: clueModeIds(attempts, places),
       fromExercises: mentioned,
-    });
+    };
+    // Another game was opened while waiting: stay there.
+    setView((now) => (now === from ? next : now));
     window.scrollTo({ top: 0 });
   };
 
@@ -229,7 +235,7 @@ export default function GeoLabPage() {
                 type="button"
                 variant={doneToday ? "outline" : "default"}
                 disabled={rows == null}
-                onClick={startQuiz}
+                onClick={() => void startQuiz()}
                 data-testid="geo-quiz-start"
               >
                 {doneToday ? "Another round" : "Start today's quiz"}

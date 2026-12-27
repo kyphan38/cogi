@@ -5,8 +5,10 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { listCompletedExercises } from "@/lib/db/exercises";
 import { logFirestoreQueryError } from "@/lib/db/firestore";
+import { EXERCISES_KEPT } from "@/lib/db/kept-keys";
+import { useExerciseLists } from "@/lib/hooks/useExerciseLists";
+import { useKept } from "@/shared/data/useKept";
 import type { Exercise } from "@/lib/types/exercise";
 import { TYPE_LABEL } from "@/lib/exercise/exercise-mode-cards";
 import { TRACKS, trackProgress, trackStepHref, type Track } from "@/lib/exercise/tracks";
@@ -206,22 +208,17 @@ function PastTracks({ past }: { past: TrackRecap[] }) {
  * track one row with its progress, opened in place on tap.
  */
 export default function TracksPage() {
-  const [completed, setCompleted] = useState<Exercise[] | null>(null);
-  const [adaptive, setAdaptive] = useState<AdaptiveTracksDoc | null>(null);
+  const { value: lists, error } = useExerciseLists("TracksPage");
+  const completed = lists?.completed ?? (error ? [] : null);
+  const [adaptive, setAdaptive] = useKept<AdaptiveTracksDoc | null>(`${EXERCISES_KEPT}track`, null);
   const [open, setOpen] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    void listCompletedExercises()
-      .then(setCompleted)
-      .catch((e) => {
-        logFirestoreQueryError("TracksPage", "listCompletedExercises", e);
-        setCompleted([]);
-      });
     // Read only: Today builds and closes tracks.
     void getAdaptiveTracks()
       .then(setAdaptive)
       .catch((e) => logFirestoreQueryError("TracksPage", "getAdaptiveTracks", e));
-  }, []);
+  }, [setAdaptive]);
 
   const toggle = (id: string) =>
     setOpen((prev) => {

@@ -12,35 +12,23 @@ import { useAiJob } from "@/lib/db/ai-jobs";
 import { getBriefs, setBriefs } from "@/lib/db/briefs";
 import { isE2EAuthBypass } from "@/lib/db/e2e-firestore-memory";
 import { formatDay } from "@/lib/history";
+import { useKeptLoad } from "@/lib/hooks/useKeptLoad";
 import { localDay } from "@/lib/review/schedule";
 
 type BriefReply = { ok: true; brief: BriefContent; sources: Brief["sources"]; savedBrief?: Brief } | { ok: false; error: string };
 
+const NO_BRIEFS: Brief[] = [];
+
 /** Briefs: a short read on one big story of the last month, made on request. */
 export default function BriefsPage() {
-  const [briefs, setList] = useState<Brief[] | null>(null);
+  const { value, error: loadError, set: setList, fresh } = useKeptLoad<Brief[]>("briefs", getBriefs);
+  const briefs = value ?? (loadError ? NO_BRIEFS : null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [area, setArea] = useState<BriefArea>("World");
   const [writing, setWriting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [writeError, setError] = useState<string | null>(null);
+  const error = writeError ?? (loadError ? "Could not load your briefs." : null);
   const briefJob = useAiJob<{ savedBrief?: Brief }>(!writing ? `brief_${area}` : null);
-
-  useEffect(() => {
-    let cancelled = false;
-    getBriefs()
-      .then((rows) => {
-        if (!cancelled) setList(rows);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setList([]);
-          setError("Could not load your briefs.");
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     if (writing || !briefJob.isDone) return;
@@ -61,6 +49,9 @@ export default function BriefsPage() {
   const left = Math.max(0, BRIEFS_PER_MONTH - made);
   const shown = briefs?.find((b) => b.id === openId) ?? briefs?.[0];
   const busy = writing || briefJob.isPending;
+
+  /** Never an empty stand-in: the whole list is saved, so a failed load is read again. */
+  const rowsToSave = async () => (await fresh()) ?? (await getBriefs());
 
   const write = async () => {
     if (!briefs || busy || left === 0) return;
@@ -83,10 +74,10 @@ export default function BriefsPage() {
           sources: json.sources,
         };
       if (isE2EAuthBypass() || !json.savedBrief) {
-        setList(await setBriefs([brief, ...briefs]));
+        setList(await setBriefs([brief, ...(await rowsToSave())]));
       } else {
-        setList((prev) =>
-          [brief, ...(prev ?? []).filter((b) => b.id !== brief.id)]
+        setList(
+          [brief, ...(await rowsToSave()).filter((b) => b.id !== brief.id)]
             .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
             .slice(0, BRIEFS_KEPT),
         );
@@ -100,10 +91,14 @@ export default function BriefsPage() {
     }
   };
 
-  const answer = (check: number, option: number) => {
-    if (!briefs || !shown) return;
-    const answers = shown.checks.map((_, i) => (i === check ? option : (shown.answers?.[i] ?? null)));
-    const next = briefs.map((b) => (b.id === shown.id ? { ...b, answers } : b));
+  const answer = async (check: number, option: number) => {
+    const id = shown?.id;
+    // The whole list is saved, so start from the fresh one.
+    const rows = await fresh();
+    if (!rows || !id) return;
+    const next = rows.map((b) =>
+      b.id === id ? { ...b, answers: b.checks.map((_, i) => (i === check ? option : (b.answers?.[i] ?? null))) } : b,
+    );
     setList(next);
     void setBriefs(next).catch(() => setError("Your answer was not saved."));
   };

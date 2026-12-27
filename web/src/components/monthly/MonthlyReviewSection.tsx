@@ -12,6 +12,9 @@ import { monthLabel, monthStats, monthToReview, TREND_WORD, type MonthlyReview, 
 import { localDay } from "@/lib/review/schedule";
 import type { Exercise } from "@/lib/types/exercise";
 import { getAdaptiveTracks } from "@/lib/db/adaptive-tracks";
+import { useKeptLoad } from "@/lib/hooks/useKeptLoad";
+
+const NO_REVIEWS: MonthlyReview[] = [];
 
 function Items({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
@@ -71,24 +74,11 @@ function ReviewBody({ review }: { review: MonthlyReview }) {
  * and older months open with a word.
  */
 export function MonthlyReviewSection({ completed }: { completed: Exercise[] }) {
-  const [reviews, setReviews] = useState<MonthlyReview[] | null>(null);
+  const { value, error: loadError, set: setReviews, fresh } = useKeptLoad<MonthlyReview[]>("monthlyReviews", getMonthlyReviews);
+  const reviews = value ?? (loadError ? NO_REVIEWS : null);
   const [openMonth, setOpenMonth] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    getMonthlyReviews()
-      .then((r) => {
-        if (!cancelled) setReviews(r);
-      })
-      .catch(() => {
-        if (!cancelled) setReviews([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const due = reviews ? monthToReview(completed, reviews, localDay(new Date())) : null;
   const monthlyJob = useAiJob<{ savedReview?: MonthlyReview }>(due && !writing ? `monthly_${due}` : null);
@@ -117,6 +107,11 @@ export function MonthlyReviewSection({ completed }: { completed: Exercise[] }) {
     setWriting(true);
     setError(null);
     try {
+      // The list on screen may be a kept one: another device may have this month already.
+      if ((await fresh())?.some((r) => r.month === due)) {
+        setOpenMonth(due);
+        return;
+      }
       // A failed read only leaves the track count out.
       const recaps = await getAdaptiveTracks().then((d) => d.past).catch(() => []);
       const stats = monthStats(completed, due, recaps);
@@ -134,8 +129,8 @@ export function MonthlyReviewSection({ completed }: { completed: Exercise[] }) {
       if (isE2EAuthBypass() || !json.savedReview) {
         setReviews(await saveMonthlyReview(savedReview));
       } else {
-        setReviews((prev) =>
-          [savedReview, ...(prev ?? []).filter((r) => r.month !== savedReview.month)].sort((a, b) =>
+        setReviews(
+          [savedReview, ...((await fresh()) ?? (await getMonthlyReviews())).filter((r) => r.month !== savedReview.month)].sort((a, b) =>
             b.month.localeCompare(a.month),
           ),
         );

@@ -10,9 +10,12 @@ import { isSideExercise, type Exercise, type UseCheck } from "@/lib/types/exerci
 import type { AnalyticalDeepDive } from "@/lib/types/perspective";
 import { PRACTICE_EXERCISE_TYPES } from "@/lib/exercise/exercise-mode-cards";
 import { e2eDeleteDoc, e2eGetDoc, e2eSetDoc, isE2EAuthBypass } from "@/lib/db/e2e-firestore-memory";
+import { EXERCISES_KEPT } from "@/lib/db/kept-keys";
 import { stripUndefinedDeep } from "@/lib/db/strip-undefined-deep";
+import { dropKept } from "@/shared/data/kept";
 
 export async function putExercise(ex: Exercise): Promise<void> {
+  dropKept(EXERCISES_KEPT);
   const data = stripUndefinedDeep(ex) as Exercise;
   if (isE2EAuthBypass()) {
     await e2eSetDoc(COGI_COLLECTIONS.exercises, ex.id, data as unknown as Record<string, unknown>);
@@ -28,6 +31,7 @@ export async function putExercise(ex: Exercise): Promise<void> {
 export async function patchExercise(id: string, patch: Record<string, unknown>): Promise<void> {
   const clean = stripUndefinedDeep(patch) as Record<string, unknown>;
   if (Object.keys(clean).length === 0) return;
+  dropKept(EXERCISES_KEPT);
   if (isE2EAuthBypass()) {
     const row = await e2eGetDoc<Record<string, unknown>>(COGI_COLLECTIONS.exercises, id);
     if (!row) return;
@@ -64,6 +68,7 @@ export async function patchExerciseUserFields(ex: Exercise): Promise<void> {
  * requests that finish close together cannot overwrite each other.
  */
 export async function saveDeepDive(exerciseId: string, ref: string, deepDive: AnalyticalDeepDive): Promise<void> {
+  dropKept(EXERCISES_KEPT);
   const patch = stripUndefinedDeep({ deepDives: { [ref]: deepDive } }) as Record<string, unknown>;
   if (isE2EAuthBypass()) {
     const row = await e2eGetDoc<Exercise & { deepDives?: Record<string, AnalyticalDeepDive> }>(
@@ -82,6 +87,7 @@ export async function saveDeepDive(exerciseId: string, ref: string, deepDive: An
 
 /** Save the answer to "Did you use it?" without touching the rest of the row. */
 export async function saveUseCheck(exerciseId: string, useCheck: UseCheck): Promise<void> {
+  dropKept(EXERCISES_KEPT);
   if (isE2EAuthBypass()) {
     const row = await e2eGetDoc<Exercise>(COGI_COLLECTIONS.exercises, exerciseId);
     if (!row) return;
@@ -101,6 +107,7 @@ export async function getExercise(id: string): Promise<Exercise | undefined> {
 
 /** Remove one exercise. Its takeaway and confidence live on the doc itself. */
 export async function deleteExercise(id: string): Promise<void> {
+  dropKept(EXERCISES_KEPT);
   if (isE2EAuthBypass()) {
     await e2eDeleteDoc(COGI_COLLECTIONS.exercises, id);
     return;
