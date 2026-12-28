@@ -29,6 +29,17 @@ jobs:
         part: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Without settings the server answers 503. Fake values: the tests mock sign-in and AI.
+    env:
+      NEXT_PUBLIC_FIREBASE_API_KEY: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
+      ALLOWED_USER_EMAIL: ci@example.test
+      NEXT_PUBLIC_ALLOWED_EMAIL: ci@example.test
+      GEMINI_API_KEY: ci-placeholder
     defaults:
       run:
         working-directory: web
