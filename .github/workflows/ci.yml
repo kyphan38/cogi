@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
@@ -19,3 +20,53 @@ jobs:
     with:
       app-dir: "web"
       functions: false
+
+  # The app's own Playwright tests, in three parts at the same time.
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Without settings the server answers 503. Fake values: the tests mock sign-in and AI.
+    env:
+      NEXT_PUBLIC_FIREBASE_API_KEY: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ci-placeholder
+      NEXT_PUBLIC_FIREBASE_APP_ID: ci-placeholder
+      ALLOWED_USER_EMAIL: ci@example.test
+      NEXT_PUBLIC_ALLOWED_EMAIL: ci@example.test
+      GEMINI_API_KEY: ci-placeholder
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --workers=1 --shard=${{ matrix.part }}/3 --reporter=list,html
+      - if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ matrix.part }}
+          path: web/playwright-report
+
+  # Merges the PR when every test and the Vercel build passed; always leaves a report on it.
+  # Draft or the label "hold" keeps a PR open.
+  merge:
+    needs: [check, e2e]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      statuses: read
+    uses: kyphan38/_shared/.github/workflows/merge-gate.yml@main

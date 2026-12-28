@@ -81,9 +81,9 @@ test.describe("New exercise on one screen (PLAN-refine R6)", () => {
     await modes.getByRole("radio", { name: "Systems" }).click();
     await expect(page.getByTestId("topic-group")).toHaveValue("");
 
-    // Strategic situations has no own-text start: Start is off, topics still work.
+    // Strategic situations has no own-text start: the box and Start are off, topics still work.
     await modes.getByRole("radio", { name: "Strategic situations" }).click();
-    await page.getByLabel("What do you want to think about?").fill("A price war between two coffee shops on one street.");
+    await expect(page.getByLabel("What do you want to think about?")).toBeDisabled();
     await expect(page.getByTestId("own-start")).toBeDisabled();
     await expect(page.getByText("Strategic situations starts from a topic below.")).toBeVisible();
 
