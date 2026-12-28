@@ -123,7 +123,7 @@ test.describe("Systems exercise - resilience variant flow", () => {
     ).toBeVisible();
     await expect(page.getByText("Criticality ranking: you vs. the model")).toBeVisible();
     // node_1 was ranked 1 by both the user (first spinbutton) and the ground truth.
-    await expect(page.getByText(/your rank: 1, model rank: 1/)).toBeVisible();
+    await expect(page.getByText(/Model #1 · You #1 · match/)).toBeVisible();
     await expect(
       page.getByText("Every downstream node depends on this substation."),
     ).toBeVisible();
