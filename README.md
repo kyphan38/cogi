@@ -4,13 +4,13 @@ Practice clear thinking with short daily exercises, simple checks, and AI feedba
 
 Reading about critical thinking rarely changes how you decide in a real meeting. `cogi` gives you 10-15 minute exercises. You give your answer first, code checks right and wrong, and AI explains what you missed.
 
-![Analytical reasoning feedback in cogi](docs/screenshots/analytical.png)
-*Analytical mode: mark weak points in a short text, see the answer key, and read what to ask next time.*
+![Answer key after an analytical exercise in cogi](docs/screenshots/analytical.png)
+*Analytical mode: mark the weak points in a short text, then see what you found, what you missed, and what to ask next time.*
 
 | | |
 |---|---|
-| ![Today page and learning plan](docs/screenshots/today.png) **Today & learning plan** | ![Systems cause-and-effect map](docs/screenshots/systems.png) **Cause-and-effect map** |
-| ![Geo Lab map quiz and sea routes](docs/screenshots/geo-lab.png) **Map quiz & sea routes** | ![Loan payment simulator](docs/screenshots/simulators.png) **Number simulators** |
+| ![Cause-and-effect map with a shock scenario](docs/screenshots/systems.png) **Follow a shock through a system** | ![Map answer for a closed sea strait](docs/screenshots/geo-lab.png) **Map quiz with real sources** |
+| ![Loan simulator with a guess first](docs/screenshots/simulators.png) **Guess, then move the numbers** | ![Payoff table with the equilibrium marked](docs/screenshots/strategy.png) **Game theory with checked answers** |
 
 ## How It Works
 
