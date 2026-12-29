@@ -1,55 +1,55 @@
 # cogi
 
-Practice clear reasoning through short interactive exercises, rule-based checks, and AI coaching.
+Practice clear thinking with short daily exercises, simple checks, and AI feedback.
 
-Reading about critical thinking, systems, or game theory rarely changes how you react in a meeting, weigh a trade-off, or read a one-sided article. `cogi` gives you 10-15 minute drills where you commit to an answer first, code scores it against an answer key, and AI explains what you missed and what to ask next time.
+Reading about critical thinking rarely changes how you decide in a real meeting. `cogi` gives you 10-15 minute exercises. You give your answer first, code checks right and wrong, and AI explains what you missed.
 
 ![Analytical reasoning feedback in cogi](docs/screenshots/analytical.png)
-*Analytical mode: tag weak claims in a passage, check against a deterministic answer key, and get a "Next time, ask" question.*
+*Analytical mode: mark weak points in a short text, see the answer key, and read what to ask next time.*
 
 | | |
 |---|---|
-| ![Today page and adaptive track](docs/screenshots/today.png) **Today & adaptive track** | ![Systems causal canvas](docs/screenshots/systems.png) **Systems causal canvas** |
-| ![Geo Lab strait-closure map](docs/screenshots/geo-lab.png) **Geo Lab map quiz & chokepoints** | ![Loan payment formula simulator](docs/screenshots/simulators.png) **Formula simulators** |
+| ![Today page and learning plan](docs/screenshots/today.png) **Today & learning plan** | ![Systems cause-and-effect map](docs/screenshots/systems.png) **Cause-and-effect map** |
+| ![Geo Lab map quiz and sea routes](docs/screenshots/geo-lab.png) **Map quiz & sea routes** | ![Loan payment simulator](docs/screenshots/simulators.png) **Number simulators** |
 
 ## How It Works
 
 ```mermaid
 flowchart LR
-  A["1. Pick or paste a topic"] --> B["2. Commit to your answer"]
-  B --> C["3. Rule check + AI coaching"]
-  C --> D["4. Retain & apply in real life"]
+  A["1. Pick a topic"] --> B["2. Give your answer"]
+  B --> C["3. Check + AI feedback"]
+  C --> D["4. Review and use it"]
 ```
 
-Code grades what matched, missed, or stayed close. Gemini writes the plain-English explanation, real-life examples, and follow-up questions.
+Code checks what you got right or wrong. Gemini explains why and gives one question to ask next time.
 
 ## What's Inside
 
-- **9 exercise modes (`Guided` -> `Expert`):** arguments (*Analytical*), option trade-offs (*Evaluative*), probability and base rates (*Calibration*), causal loops (*Systems*), game theory (*Strategic situations*), and everyday judgment (*Life situations*, *Tricky questions*, *Light replies*, *Reframe*).
-- **Adaptive 6-step tracks:** detects recurring blind spots from your recent history and builds your next cycle (`new -> fix -> new -> redo -> new -> your own`).
-- **Interactive labs:** **Geo Lab** (daily map quiz, strait-closure map, country cards, crisis timelines), **Simulators** (loans, inflation, import prices), and multi-angle news **Briefs**.
-- **Built-in retention:** 5-minute spoken or written drills, spaced term review (with Anki export), real-life **Forecasts** (Brier score), 7-day follow-ups, and 30-day blind redos.
+- **9 exercise types (3 levels):** practice checking arguments, comparing choices, guessing numbers, cause-and-effect maps, game theory, and daily life choices.
+- **6-step learning plan:** finds mistakes you make often from past exercises and picks your next topic.
+- **Simple labs:** map quiz and key sea routes, loan/inflation simulators, and short news summaries with sources.
+- **Long-term memory:** 5-minute spoken or typed drills, spaced term review (with Anki export), real-life predictions, and redo after 30 days.
 
 ## Quick Start
 
-Run locally against the Firebase Auth and Firestore emulators (requires Node.js 20+, Java 21, and a `GEMINI_API_KEY`):
+Needs Node.js 20+, Java 21, and your own `GEMINI_API_KEY`:
 
 ```bash
 cd web
 npm install
-cp .env.example .env.local   # add GEMINI_API_KEY
+cp .env.example .env.local   # add your GEMINI_API_KEY
 
 # Terminal 1: local Auth + Firestore emulators
 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH npm run emu
 
-# Terminal 2: start the app against the emulators
+# Terminal 2: run the app with emulators
 npm run dev:emu
 ```
 
-Open `http://localhost:3000` and click **Continue with Google** (signs in locally as `dev@cogi.test`). Run checks with `npm run check` and `npm run test:e2e`.
+Open `http://localhost:3000`, sign in as `dev@cogi.test`, and run `npm run seed` for sample topics. Tests: `npm run check` and `npm run test:e2e`.
 
-## Stack & Notes
+## Security & Scope
 
-- **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Firebase (Auth + Firestore), Gemini (`@google/genai`), Vitest, Playwright.
-- **Scope:** Built as a single-user personal app (Google account allowlist; no public sign-up). Live exercise generation and coaching require a `GEMINI_API_KEY`.
-- **More details:** Full Firebase setup, routing, AI model tiers, deployment notes, and contributor guides live in [`docs/technical-guide.md`](docs/technical-guide.md).
+- **One-user login:** only the owner's Google account can use the app (checked in the browser, Edge proxy, API routes, and `firestore.rules`).
+- **Safe AI key:** `GEMINI_API_KEY` stays on the server with a 200 calls/day limit. Local emulator login is turned off in production builds.
+- **Stack & docs:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Firebase, Gemini. More details in [`docs/technical-guide.md`](docs/technical-guide.md). [MIT License](LICENSE).
